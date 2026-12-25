@@ -99,7 +99,17 @@ input:focus-visible,textarea:focus-visible,.query:focus-within,.picker:focus-wit
 .primary.running{background:var(--surface2);color:var(--ink);box-shadow:none;border:1px solid var(--focus)}
 .secondary{font-size:.94rem;color:var(--sub);border:1px solid var(--stroke);background:var(--surface);min-height:40px;padding:0 15px}
 .opts{gap:15px;min-height:36px}
-#all,#clear,#seePatterns,#resume,.textlink{color:var(--purple)}
+#clear,#seePatterns,#resume,.textlink,#vipOnly[aria-pressed=true]{color:var(--purple)}
+#vipOnly{color:var(--sub);font-weight:600}
+#vipOnly .i{color:var(--purple)}
+.switch{width:32px;background:var(--stroke);height:18px;padding:3px;border-radius:22px;margin-left:2px}
+.switch:after{content:"";display:block;height:12px;width:12px;border-radius:50%;background:var(--sub);transition:transform .2s}
+[aria-pressed=true]>.switch{background:#8052e8}
+[aria-pressed=true]>.switch:after{transform:translateX(14px);background:#fff}
+#go{white-space:nowrap;padding:0 12px;gap:7px}
+#go .i{width:25px;height:25px}
+#go.running .i{width:20px;height:20px}
+.search-row{grid-template-columns:1.12fr 1fr 1fr minmax(208px,1fr)}
 #hint{font-size:.9375rem;color:var(--muted);display:flex;align-items:center;gap:.45rem}
 #hint strong{color:var(--purple);letter-spacing:.8px}
 .error{color:var(--red);margin-top:.6rem}
@@ -125,6 +135,10 @@ footer .quiet .i{width:16px;height:16px}
 .state-row{margin:10px 0;min-height:32px}
 .progress{background:var(--surface2);height:3px;border-radius:8px;overflow:hidden}
 .progress span{display:block;height:100%;background:var(--focus);transition:width .25s}
+.progress.continuous span{width:31%;background:linear-gradient(90deg,transparent,#996dff,#d1beff,transparent);animation:live 1.75s ease-in-out infinite}
+@keyframes live{0%{transform:translateX(-100%)}100%{transform:translateX(330%)}}
+#go.resume{background:linear-gradient(110deg,#8043ed,#6431cd)}
+#resume{padding:2px 7px;min-height:40px}
 #filters{margin:18px 0}
 .narrow{width:min(100%,330px);padding:0 14px;gap:8px;color:var(--muted)}
 .narrow input{color:var(--ink);background:none;border:0;padding:0;font-size:1rem;height:42px;letter-spacing:0;box-shadow:none}
@@ -222,6 +236,8 @@ dialog label.secondary{display:flex;align-items:center;justify-content:center;ga
 @media(max-width:410px){
  #operators button>span{display:none}
  .hero p{max-width:25ch}
+ .opts{flex-wrap:wrap}
+ #hint:has(strong){order:3;width:100%;text-align:left;padding:0 0 4px}
 }
 @media(max-width:355px){
  #operators{gap:5px}.operator-row{gap:5px}
@@ -381,7 +397,7 @@ dialog label.secondary{display:flex;align-items:center;justify-content:center;ga
         <button class="primary" id="go" type="submit"></button>
       </div>
       <div class="row opts">
-        <button type="button" id="all" class="quiet"><i data-i="spark"></i><span data-t="all"></span></button>
+        <button type="button" id="vipOnly" class="quiet" aria-pressed="false"><i data-i="spark"></i><span data-t="vipOnly"></span><span class="switch" aria-hidden="true"></span></button>
         <div id="hint"></div>
         <button type="button" id="clear" class="quiet" hidden><i data-i="x"></i><span data-t="clear"></span></button>
       </div>
@@ -559,9 +575,14 @@ const Finder = (() => {
     }
     for(let k=0;k<combinations;k++){
       const digits=String((k*7919)%combinations).padStart(gaps,'0');
-      for(const t of templates){
+      for(const [i,t] of templates.entries()){
         let cursor=0;
-        yield* emit(q.op+t.map(v=>v??digits[cursor++]).join(''));
+        const rest=t.map(v=>v??digits[cursor++]).join('');
+        // Each offset owns only its leftmost match. Keep just the short
+        // priority list in memory even when a search runs a long time.
+        if(q.mid && rest.indexOf(q.mid,q.left)!==offsets[i])continue;
+        const candidate=q.op+rest;
+        if(!seen.has(candidate) && matches(candidate,q))yield candidate;
       }
     }
   }
@@ -570,11 +591,12 @@ const Finder = (() => {
 if(typeof module==='object' && module.exports) module.exports=Finder;
 
 const labels = {
+ unlimited:['আনলিমিটেড সার্চ','Unlimited Search'],continue:['চালিয়ে যান','Resume search'],vipOnly:['শুধু VIP','VIP only'],auto:['সার্চ চলছে','Searching'],background:['ট্যাব খুললে আবার চলবে','Waiting for this tab to reopen'],
  findNav:['নম্বর খুঁজুন','Search'],saved:['পছন্দের তালিকা','Saved'],history:['ইতিহাস','History'],
  title:['<span class="leading">পছন্দের</span> <em>ভিআইপি নম্বর</em> খুঁজুন','<span class="leading">Find your</span> <em>VIP number</em>'],
  intro:['রবি ও এয়ারটেলের কোন নম্বরগুলো এখন খালি, সরাসরি দেখে নিন।','Check availability for Robi and Airtel prepaid SIMs.'],
  start:['শুরুতে','Starts with'],middle:['মাঝখানে','Middle'],ending:['শেষে','Ends with'],search:['খুঁজুন','Search'],stop:['থামান','Stop'],
- both:['দুটোই','Both'],batch:['তালিকা যাচাই','Check a list'],all:['সব খালি নম্বর খুঁজুন','Find available numbers'],hint:['যেকোনো ঘর পূরণ করুন','Fill any field'],clear:['মুছুন','Clear'],
+ both:['দুটোই','Both'],batch:['তালিকা যাচাই','Check a list'],all:['সব খালি নম্বর খুঁজুন','Find available numbers'],hint:['সব ঘর ঐচ্ছিক','All fields optional'],clear:['মুছুন','Clear'],
  patterns:['জনপ্রিয় প্যাটার্ন','Popular patterns'],seeAll:['সব দেখুন','View all'],less:['কম দেখুন','Show less'],more:['আরও দেখুন','Show more'],
  repeat:['একই অঙ্ক','Repeating'],rhythm:['একই জোড়া','Alternating'],sequence:['ধারাবাহিক','Sequence'],mirror:['আয়না','Mirror'],pair:['ডাবল জোড়া','Double pairs'],trio:['তিনের ছন্দ','Triple repeat'],round:['শেষে শূন্য','Round ending'],special:['বিশেষ সংখ্যা','Special digits'],
  download:['ডাউনলোড','Download'],close:['বন্ধ','Close'],help:['যেভাবে খুঁজবেন','How to search'],note:['নম্বর খালি থাকলে বুকিংয়ের আগে আবার যাচাই করুন।','Availability may change. Check again before booking.'],
@@ -591,7 +613,8 @@ const labels = {
  copyAll:['সব কপি করুন','Copy all'],plain:['টেক্সট ফাইল','Text file'],sheet:['CSV ফাইল','CSV file'],only:['টি নম্বর',' numbers'],light:['লাইট মোড','Light mode'],dark:['ডার্ক মোড','Dark mode'],operator:['অপারেটর','Operator'],sort:['সাজান','Sort by'],
  help1:['শুরুর ঘরে 018666 লিখলে শুধু সেই সিরিজের নম্বর পাবেন। পুরো ১১ অঙ্ক লিখলে একটিই নম্বর যাচাই হবে।','Enter 018666 in Starts with to limit results to that series. Enter all 11 digits to check one number.'],
  help2:['মাঝখানে 777 দিলে 018 বা 016-এর পরের ৮ অঙ্কের ভেতরে টানা 777 থাকতে হবে। এর আগে ও পরে অন্তত একটি করে অঙ্ক থাকবে। শেষের 777 চাইলে শেষের ঘর ব্যবহার করুন।','Middle 777 requires three consecutive sevens with at least one subscriber digit on either side. Use Ends with for a 777 ending.'],
- help3:['সব শর্ত একসঙ্গে মিলতে হবে। একবারে কিছু নম্বর যাচাই হয়। আরও খুঁজুন চাপলে পরেরগুলো যাচাই হবে। ডায়মন্ড, গোল্ড ও প্রিমিয়াম হলো প্যাটার্নের ভিত্তিতে nSedo-এর নিজস্ব র‍্যাংক।','All fields must match. Search more checks another group. Diamond, Gold and Premium are nSedo pattern ratings.'],
+ help3:['আনলিমিটেড সার্চ এক ক্লিকে পরপর নম্বর যাচাই করে। ট্যাব খোলা রাখুন। থামান চাপলে বিরতি হবে। চালিয়ে যান চাপলে সেখান থেকেই আবার শুরু হবে। সব মিল যাচাই হলে বা অপারেটর সীমা দিলে সার্চ থামবে।','Unlimited Search checks numbers continuously while this tab is visible. Stop pauses the search. Resume continues from the same place. Searches stop when all combinations are checked or the operator limits requests.'],
+ help5:['শুধু VIP চালু করলে একই অঙ্ক, জোড়া, আয়না বা ধারাবাহিক অঙ্কের মতো প্যাটার্ন দেখা যাবে। ডায়মন্ড, গোল্ড ও প্রিমিয়াম nSedo-এর নিজস্ব র‍্যাংক।','VIP only shows repeats, pairs, mirrors and sequences. Diamond, Gold and Premium are nSedo pattern ratings.'],
  help4:['যাচাইয়ের জন্য নম্বর সরাসরি অপারেটরের কাছে যায়। nSedo একটি স্বতন্ত্র টুল। সিম কিনতে অপারেটরের সাইট ব্যবহার করুন।','Numbers go directly to the operator for checking. nSedo is independent. Buy SIMs only on the operator site.'],
  stale:['আগে খালি ছিল','Previously available'],noStore:['এই ব্রাউজারে তালিকা সেভ করা যাচ্ছে না।','Storage unavailable in this browser.'],
 };
@@ -606,7 +629,7 @@ const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val))}catch{
 const initialFavs=read(favKey,[]), records=read(histKey,[]);
 const saved=new Set(Array.isArray(initialFavs)?initialFavs.filter(n=>typeof n==='string'&&Finder.valid(n)):[]);
 let historyRows=Array.isArray(records)?records.filter(r=>r&&['016','018','both'].includes(r.op)&&Array.isArray(r.parts)&&r.parts.length===3&&r.parts.every(x=>/^\d{0,11}$/.test(x))&&Number.isFinite(r.at)).slice(0,15):[];
-let op='018', page='home', scan=null, limit=18, expanded=false, timer;
+let op='018', page='home', scan=null, limit=18, expanded=false, timer, vipOnly=false;
 const t=k=>labels[k]?.[html.lang==='en'?1:0]??k;
 const isBn=()=>html.lang==='bn';
 const when=at=>new Date(at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -646,7 +669,8 @@ function updateForm(){
   const codes=op==='both'?['018','016']:[op];
   for (const button of $$('[data-op]')) button.setAttribute('aria-pressed',button.dataset.op===op);
   inputs[0].placeholder=op==='016'?'01666':'01866';
-  $('#clear').hidden=!has;$('#all').hidden=has;
+  $('#clear').hidden=!has;
+  $('#vipOnly').setAttribute('aria-pressed',String(vipOnly));
   $('#hint').replaceChildren();
   if(!has) $('#hint').textContent=t('hint');
   else try{
@@ -658,10 +682,11 @@ function updateForm(){
     el.textContent=items.join(' … ')+(q.tail||q.head.length===8?'':' …');
     $('#hint').append(el);
   }catch{}
-  const running=Boolean(scan?.running);
+  const running=Boolean(scan?.running), resume=scan&&!scan.next.done&&!running;
+  const full=Finder.valid(Finder.local(inputs[0].value))&&!inputs[1].value&&!inputs[2].value;
   $('#go').classList.toggle('running',running);
-  $('#go').innerHTML=icon(running?'stop':'search')+t(running?'stop':'search');
-  $('#all').disabled=running;
+  $('#go').classList.toggle('resume',!!resume);
+  $('#go').innerHTML=running?icon('stop')+t('stop'):resume?icon('refresh')+t(scan.error?'retry':'continue'):full?icon('search')+t('check'):icon('loop')+t('unlimited');
 }
 function renderPatterns(){
   $('#seePatterns').innerHTML=t(expanded?'less':'seeAll')+icon(expanded?'up':'down');
@@ -673,7 +698,7 @@ function rejectInput(key){$('#validation').textContent=t(key);$('#validation').h
 function stop(){
   if(scan?.running){scan.running=false;scan.paused=true;scan.controller.abort();}
 }
-function filterReset(){$('#within').value='';$('#rank').value='rank';$('#order').value='best';limit=18}
+function filterReset(){$('#within').value='';$('#rank').value=vipOnly&&page==='home'?'patternOnly':'rank';$('#order').value='best';limit=18}
 function resetScan(){
   stop();scan=null;$('#validation').hidden=true;filterReset();updateForm();renderResults()
 }
@@ -711,8 +736,8 @@ function startSearch(list=null){
   const seeds=Array.from(scan?.items.keys()||[]).slice(0,8);
   const source=list?list.values():queries(rules,seeds);
   if(!list)remember([Finder.local(parts[0]),Finder.clean(parts[1]),Finder.clean(parts[2])]);
-  scan={items:new Map(),rules,source,next:source.next(),list:list?new Set(list):null,done:0,paused:false,running:false,error:'',batch:0,exact:rules.length===1&&rules[0].head.length===8};
-  runBatch();
+  scan={items:new Map(),rules,source,next:source.next(),list:list?new Set(list):null,done:0,paused:false,running:false,error:'',exact:rules.length===1&&rules[0].head.length===8};
+  runSearch();
   if(innerWidth<=660)requestAnimationFrame(()=>$('#finder').scrollIntoView({block:'start'}));
 }
 function conforms(n,s){
@@ -725,15 +750,29 @@ function delay(ms,signal){
     signal.addEventListener('abort',end,{once:true})
   });
 }
-async function runBatch(){
+async function runSearch(){
   const s=scan;
   if(!s||s.running||s.next.done)return;
-  s.running=true;s.paused=false;s.error='';s.batch=0;
+  s.running=true;s.paused=false;s.error='';
   s.controller=new AbortController();
   const signal=s.controller.signal;
-  const size=s.list?Math.min(20,s.list.size-s.done):s.exact?1:16;
-  s.size=size;updateForm();renderResults();
-  while(!s.next.done&&s.batch<size&&!signal.aborted){
+  updateForm();renderResults();
+  while(!s.next.done&&!signal.aborted&&s===scan){
+    if(document.hidden){
+      renderResults();
+      await new Promise(resolve=>{
+        function wake(){
+          if(document.hidden&&!signal.aborted)return;
+          document.removeEventListener('visibilitychange',wake);
+          signal.removeEventListener('abort',wake);resolve();
+        }
+        document.addEventListener('visibilitychange',wake);
+        signal.addEventListener('abort',wake,{once:true});
+        wake();
+      });
+      if(signal.aborted||s!==scan)return;
+      renderResults();
+    }
     const n=s.next.value, q=s.rules.find(rule=>n.startsWith(rule.op));
     try{
       const json=await Finder.check(n,signal);
@@ -745,13 +784,15 @@ async function runBatch(){
       for(const v of numbers){
         if(conforms(v,s))s.items.set(v,{n:v,at,...Finder.rank(v)});
       }
-      s.done++;s.batch++;s.next=s.source.next();
+      s.done++;s.next=s.source.next();
       renderResults();
     }catch(e){
       if(signal.aborted||s!==scan)return;
       s.error=e.message==='busy'?'busy':'service';break;
     }
-    if(s.batch<size&&!s.next.done)await delay(920,signal);
+    // Sequential requests respect operator backpressure. A pause does not
+    // advance the generator until the current lookup has actually succeeded.
+    if(!s.next.done)await delay(1100,signal);
   }
   if(signal.aborted||s!==scan)return;
   s.running=false;updateForm();renderResults();
@@ -803,15 +844,16 @@ function renderResults(){
   $('#hideResults').hidden=isSaved;$('#export').hidden=!rows.length;
   $('#filters').hidden=!any && !$('#within').value && $('#rank').value==='rank';
   const state=$('#state'),next=$('#resume'), progress=$('.progress');
-  next.hidden=!s||s.running||s.next.done;
+  next.hidden=!s||s.next.done;
   progress.hidden=!s?.running;
   if(s){
     state.className=s.error?'warn':'';
-    let message=s.error?t(s.error):s.running?t('checking')+'…':s.paused?t('paused'):s.next.done?t('done'):t('resultNote');
+    let message=s.error?t(s.error):s.running?(document.hidden?t('background'):t('auto')+'…'):s.paused?t('paused'):t('done');
     if(s.exact && s.done===1 && !any) message=t('noFound');
     state.textContent=message+'  ·  '+s.done+(s.list?'/'+s.list.size:'')+t('checked');
-    next.innerHTML=icon('refresh')+t(s.error?'retry':'next');
-    progress.firstElementChild.style.width=Math.min(100,(s.batch+.3)*100/s.size)+'%';
+    next.innerHTML=s.running?icon('stop')+t('stop'):icon('refresh')+t(s.error?'retry':'continue');
+    progress.classList.toggle('continuous',!s.list&&!s.exact);
+    progress.firstElementChild.style.width=s.list?(100*s.done/s.list.size)+'%':s.exact?'56%':'';
   }
   $('.state-row').hidden=isSaved;
   $('#showMore').hidden=rows.length<=limit;
@@ -904,10 +946,17 @@ for(const input of inputs)input.oninput=()=>{
   resetScan()
 };
 $('#clear').onclick=()=>{resetForm();inputs[1].focus()};
-$('#all').onclick=()=>startSearch();
+$('#vipOnly').onclick=()=>{
+  vipOnly=!vipOnly;$('#rank').value=vipOnly?'patternOnly':'rank';
+  limit=18;updateForm();renderResults();
+};
+function toggleSearch(){
+  if(scan?.running){stop();updateForm();renderResults()}
+  else if(scan&&!scan.next.done)runSearch();
+  else startSearch();
+}
 $('#finder').onsubmit=e=>{
-  e.preventDefault();
-  if(scan?.running){stop();updateForm();renderResults()}else startSearch();
+  e.preventDefault();toggleSearch();
 };
 $('#patterns').onclick=e=>{
   const b=e.target.closest('[data-quick]');if(!b)return;
@@ -919,15 +968,20 @@ $('#patterns').onclick=e=>{
 };
 $('#seePatterns').onclick=()=>{expanded=!expanded;renderPatterns()};
 $('#batch').onclick=listPanel;
-$('#help').onclick=()=>modal('help',['help1','help2','help3','help4'].map(k=>'<p>'+t(k)+'</p>').join(''));
+$('#help').onclick=()=>modal('help',['help1','help2','help3','help5','help4'].map(k=>'<p>'+t(k)+'</p>').join(''));
 $('#dismiss').onclick=()=>$('#panel').close();
 $('#panel').onclick=e=>{if(e.target===$('#panel')){
   const rect=e.target.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.target.close()
 }};
 $('#hideResults').onclick=resetScan;
-$('#resume').onclick=runBatch;
+$('#resume').onclick=toggleSearch;
 $('#showMore').onclick=()=>{limit+=18;renderResults()};
-for(const node of [$('#order'),$('#within'),$('#rank')])node.oninput=()=>{limit=18;renderResults()};
+for(const node of [$('#order'),$('#within'),$('#rank')])node.oninput=()=>{
+  if(node.id==='rank'&&page==='home'){
+    vipOnly=node.value==='patternOnly';updateForm();
+  }
+  limit=18;renderResults()
+};
 $('#cards').onclick=e=>{
   const action=e.target.closest('[data-action]')?.dataset.action;
   if(!action)return;
