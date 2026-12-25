@@ -540,8 +540,14 @@ const Finder = (() => {
     if(gaps===0){yield* emit(fill(templates[0],''));return;}
     // Look near the middle of the subscriber number first.
     if(q.mid && gaps>1){
-      const centered=[...templates].sort((a,b)=>Math.abs(a.indexOf(q.mid[0])-3)-Math.abs(b.indexOf(q.mid[0])-3));
-      for(const t of centered) yield* emit(fill(t, series[0]+'123456'));
+      const center = Math.ceil((8-q.mid.length)/2);
+      const centered = offsets.map((pos,i)=>({pos,t:templates[i]}))
+        .sort((a,b)=>Math.abs(a.pos-center)-Math.abs(b.pos-center));
+      // Alternate ordinary endings with patterned ones. All candidates,
+      // even previous matches, must pass a fresh operator request.
+      for (const tail of ['123434','123456']) {
+        for(const {t} of centered) yield* emit(fill(t, series[0]+tail));
+      }
     }
     // Cycle through different internal offsets. Unrelated operator suggestions
     // never bypass the same positional test, including on continued searches.
