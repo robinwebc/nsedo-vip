@@ -247,6 +247,34 @@ dialog label.secondary{display:flex;align-items:center;justify-content:center;ga
  #resultTitle{font-size:1.05rem;gap:4px}.actions{gap:2px}
  .result .number{font-size:1.25rem}
 }
+.opts{justify-content:flex-start;column-gap:24px;row-gap:6px;flex-wrap:wrap}
+.preview{margin-left:auto;min-width:0}
+#goalWrap,.watch{display:flex;align-items:center;gap:9px;font-size:.94rem;color:var(--sub)}
+#goalWrap .picker{border-radius:10px}
+#goal{height:36px;padding:0 33px 0 12px;width:auto;font-size:.92rem}
+#goalWrap .picker i{right:10px}
+.watch{cursor:pointer}
+.watch input{width:18px;height:18px;accent-color:var(--focus);flex-shrink:0}
+dialog .watch{margin-top:14px}
+.state-row.active{position:sticky;top:0;z-index:2;background:var(--bg);padding:7px 0;box-shadow:0 0 0 5px var(--bg);border-radius:8px;flex-wrap:nowrap}
+.state-row.active #resume,.primary.running{background:color-mix(in srgb,var(--red) 10%,var(--surface));color:var(--red);border:1px solid color-mix(in srgb,var(--red) 50%,var(--stroke));border-radius:12px}
+.state-row.active #resume{padding:0 16px}
+.state-row.active #resume .i,.primary.running .i{fill:currentColor;width:16px;height:16px}
+#state.met{color:var(--green)}
+@media(max-width:660px){
+ .opts{justify-content:space-between;column-gap:8px;margin-top:11px}
+ .preview{flex-basis:100%;margin:0}
+ .preview:has(#clear[hidden]){display:none}
+ #hint:has(strong){order:0;width:auto;padding:0}
+ #goalWrap{gap:6px;font-size:.87rem}
+ #goal{font-size:.88rem;padding-inline:9px 26px}
+ #goalWrap .picker i{right:6px}
+ #goalWrap .picker .i{width:15px}
+ #vipOnly{font-size:.9rem;gap:5px}
+ .state-row.active #resume{padding:0 10px}
+ .state-row.active #state{font-size:.9rem}
+}
+@media(max-width:355px){#vipOnly i{display:none}#goalWrap{gap:4px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -398,8 +426,11 @@ dialog label.secondary{display:flex;align-items:center;justify-content:center;ga
       </div>
       <div class="row opts">
         <button type="button" id="vipOnly" class="quiet" aria-pressed="false"><i data-i="spark"></i><span data-t="vipOnly"></span><span class="switch" aria-hidden="true"></span></button>
-        <div id="hint"></div>
-        <button type="button" id="clear" class="quiet" hidden><i data-i="x"></i><span data-t="clear"></span></button>
+        <label id="goalWrap"><span data-t="goal"></span><span class="picker"><select id="goal"></select><i data-i="down"></i></span></label>
+        <label class="watch" id="watchWrap" hidden><input id="watch" type="checkbox" checked><span data-t="watch"></span></label>
+        <div class="row preview"><div id="hint"></div>
+          <button type="button" id="clear" class="quiet" hidden><i data-i="x"></i><span data-t="clear"></span></button>
+        </div>
       </div>
       <p class="error" role="alert" id="validation" hidden></p>
     </form>
@@ -591,6 +622,10 @@ const Finder = (() => {
 if(typeof module==='object' && module.exports) module.exports=Finder;
 
 const labels = {
+ goal:['লক্ষ্য','Stop after'],until:['∞ সীমাহীন','∞ Unlimited'],unit:['টি মিল',' matches'],custom:['নিজে লিখুন','Custom'],goalTitle:['কতটি নম্বর পেলে থামবে?','How many matches?'],apply:['ঠিক আছে','Apply'],positive:['১ বা তার বেশি একটি পূর্ণসংখ্যা দিন।','Enter a positive whole number.'],
+ reached:['লক্ষ্য পূর্ণ হয়েছে','Target reached'],watch:['খালি হওয়া পর্যন্ত দেখুন','Keep checking until available'],checkLater:['খালি নেই। ৫ মিনিট পর আবার যাচাই হবে।','Unavailable. Checking again in 5 minutes.'],repeatAt:['পরের যাচাই','Next check'],exhausted:['সব কম্বিনেশন যাচাই হয়েছে','All combinations checked'],tooMany:['এই শর্তে এতগুলো আলাদা নম্বর সম্ভব নয়। লক্ষ্য কমান।','This pattern cannot produce that many distinct numbers. Lower your target.'],
+ watchList:['সব নম্বর খালি হওয়া পর্যন্ত ৫ মিনিট পরপর যাচাই করুন','Recheck every 5 minutes until all are available'],found:['মিলেছে','matched'],resetGoal:['লক্ষ্য ঠিক করুন','Set a target'],
+ goalInfo:['লক্ষ্য বেছে নিলে সেই সংখ্যক আলাদা মিল পেলে সার্চ থামবে। ১১ অঙ্কের একটি নম্বর খালি না থাকলে ৫ মিনিট পরপর আবার যাচাই করা যায়। থামান চাপলে সঙ্গে সঙ্গে বন্ধ হবে।','Choose a target to stop after that many distinct matches. For an unavailable 11-digit number, you can recheck every 5 minutes. Stop cancels the next check.'],
  unlimited:['আনলিমিটেড সার্চ','Unlimited Search'],continue:['চালিয়ে যান','Resume search'],vipOnly:['শুধু VIP','VIP only'],auto:['সার্চ চলছে','Searching'],background:['ট্যাব খুললে আবার চলবে','Waiting for this tab to reopen'],
  findNav:['নম্বর খুঁজুন','Search'],saved:['পছন্দের তালিকা','Saved'],history:['ইতিহাস','History'],
  title:['<span class="leading">পছন্দের</span> <em>ভিআইপি নম্বর</em> খুঁজুন','<span class="leading">Find your</span> <em>VIP number</em>'],
@@ -613,7 +648,7 @@ const labels = {
  copyAll:['সব কপি করুন','Copy all'],plain:['টেক্সট ফাইল','Text file'],sheet:['CSV ফাইল','CSV file'],only:['টি নম্বর',' numbers'],light:['লাইট মোড','Light mode'],dark:['ডার্ক মোড','Dark mode'],operator:['অপারেটর','Operator'],sort:['সাজান','Sort by'],
  help1:['শুরুর ঘরে 018666 লিখলে শুধু সেই সিরিজের নম্বর পাবেন। পুরো ১১ অঙ্ক লিখলে একটিই নম্বর যাচাই হবে।','Enter 018666 in Starts with to limit results to that series. Enter all 11 digits to check one number.'],
  help2:['মাঝখানে 777 দিলে 018 বা 016-এর পরের ৮ অঙ্কের ভেতরে টানা 777 থাকতে হবে। এর আগে ও পরে অন্তত একটি করে অঙ্ক থাকবে। শেষের 777 চাইলে শেষের ঘর ব্যবহার করুন।','Middle 777 requires three consecutive sevens with at least one subscriber digit on either side. Use Ends with for a 777 ending.'],
- help3:['আনলিমিটেড সার্চ এক ক্লিকে পরপর নম্বর যাচাই করে। ট্যাব খোলা রাখুন। থামান চাপলে বিরতি হবে। চালিয়ে যান চাপলে সেখান থেকেই আবার শুরু হবে। সব মিল যাচাই হলে বা অপারেটর সীমা দিলে সার্চ থামবে।','Unlimited Search checks numbers continuously while this tab is visible. Stop pauses the search. Resume continues from the same place. Searches stop when all combinations are checked or the operator limits requests.'],
+ help3:['আনলিমিটেড সার্চ এক ক্লিকে পরপর নম্বর যাচাই করে। ট্যাব খোলা রাখুন। থামান চাপলে বিরতি হবে। চালিয়ে যান চাপলে সেখান থেকেই আবার শুরু হবে। তালিকা শেষ হলে ৫ মিনিট বিরতি থাকবে। অপারেটরের সীমায় সার্চ থামবে।','Unlimited Search checks numbers continuously while this tab is visible. Stop pauses the search. Resume continues from the same place. After a full pass, the search waits 5 minutes. Operator limits pause it.'],
  help5:['শুধু VIP চালু করলে একই অঙ্ক, জোড়া, আয়না বা ধারাবাহিক অঙ্কের মতো প্যাটার্ন দেখা যাবে। ডায়মন্ড, গোল্ড ও প্রিমিয়াম nSedo-এর নিজস্ব র‍্যাংক।','VIP only shows repeats, pairs, mirrors and sequences. Diamond, Gold and Premium are nSedo pattern ratings.'],
  help4:['যাচাইয়ের জন্য নম্বর সরাসরি অপারেটরের কাছে যায়। nSedo একটি স্বতন্ত্র টুল। সিম কিনতে অপারেটরের সাইট ব্যবহার করুন।','Numbers go directly to the operator for checking. nSedo is independent. Buy SIMs only on the operator site.'],
  stale:['আগে খালি ছিল','Previously available'],noStore:['এই ব্রাউজারে তালিকা সেভ করা যাচ্ছে না।','Storage unavailable in this browser.'],
@@ -646,6 +681,14 @@ function options(node,keys){
   node.replaceChildren(...keys.map(k=>new Option(t(k),k)));
   if(keys.includes(prev))node.value=prev;
 }
+let goal=0;
+const retryDelay=5*60*1000;
+function goalPicker(){
+  const counts=[...new Set([0,1,5,10,20,50,100,goal])].sort((a,b)=>a-b);
+  $('#goal').replaceChildren(...counts.map(n=>new Option(!n?t('until'):n===1&&!isBn()?'1 match':n+t('unit'),String(n))),new Option(t('custom'),'custom'));
+  $('#goal').value=String(goal);
+  accessible($('#goal'),t('goalTitle'));
+}
 function updateIcons(){
   const light=html.dataset.theme==='light';
   $('meta[name="theme-color"]').content=light?'#f7f7fc':'#0b0a12';
@@ -662,7 +705,7 @@ function updateLanguage(){
   options($('#rank'),['rank','patternOnly','diamond','gold','premium','repeat','rhythm','mirror','sequence','pair']);
   options($('#order'),['best','newest','numeric']);
   accessible($('#rank'),t('rank'));accessible($('#order'),t('sort'));
-  updateIcons();updateForm();renderPatterns();renderPage();
+  goalPicker();updateIcons();updateForm();renderPatterns();renderPage();
 }
 function updateForm(){
   const has=inputs.some(v=>v.value.trim());
@@ -682,8 +725,12 @@ function updateForm(){
     el.textContent=items.join(' … ')+(q.tail||q.head.length===8?'':' …');
     $('#hint').append(el);
   }catch{}
-  const running=Boolean(scan?.running), resume=scan&&!scan.next.done&&!running;
+  const running=Boolean(scan?.running), resume=scan&&!scan.met&&!scan.next.done&&!running;
   const full=Finder.valid(Finder.local(inputs[0].value))&&!inputs[1].value&&!inputs[2].value;
+  $('#goalWrap').hidden=full||!!scan?.list;
+  $('#watchWrap').hidden=!full;
+  $('#vipOnly').hidden=full;
+  $('#watch').disabled=running;
   $('#go').classList.toggle('running',running);
   $('#go').classList.toggle('resume',!!resume);
   $('#go').innerHTML=running?icon('stop')+t('stop'):resume?icon('refresh')+t(scan.error?'retry':'continue'):full?icon('search')+t('check'):icon('loop')+t('unlimited');
@@ -723,7 +770,7 @@ function* queries(rules,seeds){
     }
   }
 }
-function startSearch(list=null){
+function startSearch(list=null,watchList=false){
   stop();filterReset();$('#validation').hidden=true;
   const parts=inputs.map(v=>v.value.trim());
   const explicit=Finder.local(parts[0]).match(/^01[68]/);
@@ -733,12 +780,28 @@ function startSearch(list=null){
     const codes=list?[...new Set(list.map(n=>n.slice(0,3)))]:op==='both'?['018','016']:[op];
     rules=codes.map(code=>Finder.parse(code,...(list?[]:parts)));
   }catch(e){scan=null;renderResults();updateForm();rejectInput(e.message);return}
+  const exact=rules.length===1&&rules[0].head.length===8;
+  const bound=rules.reduce((sum,q)=>sum+(q.mid?q.right-q.left+1:1)*10**(8-q.head.length-q.tail.length-q.mid.length),0);
+  const target=exact?1:list?list.length:goal||(bound===1?1:0);
+  if(target>bound){scan=null;updateForm();renderResults();rejectInput('tooMany');return}
+  if(exact||list){vipOnly=false;$('#rank').value='rank'}
   const seeds=Array.from(scan?.items.keys()||[]).slice(0,8);
-  const source=list?list.values():queries(rules,seeds);
+  const restart=()=>list?list.values():queries(rules,seeds);
+  const source=restart();
   if(!list)remember([Finder.local(parts[0]),Finder.clean(parts[1]),Finder.clean(parts[2])]);
-  scan={items:new Map(),rules,source,next:source.next(),list:list?new Set(list):null,done:0,paused:false,running:false,error:'',exact:rules.length===1&&rules[0].head.length===8};
+  scan={items:new Map(),rules,source,restart,next:source.next(),list:list?new Set(list):null,
+    done:0,paused:false,running:false,error:'',exact,target,met:false,retryAt:0,bound,
+    watch:exact?$('#watch').checked:list?watchList:true};
   runSearch();
   if(innerWidth<=660)requestAnimationFrame(()=>$('#finder').scrollIntoView({block:'start'}));
+}
+function checkGoal(s){
+  if(!s?.target||s!==scan||s.met||page!=='home')return false;
+  const count=s.list||s.exact?s.items.size:currentRows().length;
+  if(count<s.target)return false;
+  s.met=true;s.running=false;s.paused=false;s.retryAt=0;s.controller?.abort();
+  updateForm();renderResults();
+  return true;
 }
 function conforms(n,s){
   return (!s.list||s.list.has(n)) && s.rules.some(q=>Finder.matches(n,q));
@@ -752,12 +815,17 @@ function delay(ms,signal){
 }
 async function runSearch(){
   const s=scan;
-  if(!s||s.running||s.next.done)return;
+  if(!s||s.running||s.met||s.next.done||checkGoal(s))return;
   s.running=true;s.paused=false;s.error='';
   s.controller=new AbortController();
   const signal=s.controller.signal;
   updateForm();renderResults();
   while(!s.next.done&&!signal.aborted&&s===scan){
+    if(s.retryAt){
+      await delay(Math.max(0,s.retryAt-Date.now()),signal);
+      if(signal.aborted||s!==scan)return;
+      s.retryAt=0;renderResults();
+    }
     if(document.hidden){
       renderResults();
       await new Promise(resolve=>{
@@ -784,7 +852,13 @@ async function runSearch(){
       for(const v of numbers){
         if(conforms(v,s))s.items.set(v,{n:v,at,...Finder.rank(v)});
       }
-      s.done++;s.next=s.source.next();
+      s.done++;
+      if(checkGoal(s))return;
+      s.next=s.source.next();
+      if(s.next.done&&s.watch){
+        s.retryAt=Date.now()+retryDelay;
+        s.source=s.restart();s.next=s.source.next();
+      }
       renderResults();
     }catch(e){
       if(signal.aborted||s!==scan)return;
@@ -792,7 +866,7 @@ async function runSearch(){
     }
     // Sequential requests respect operator backpressure. A pause does not
     // advance the generator until the current lookup has actually succeeded.
-    if(!s.next.done)await delay(1100,signal);
+    if(!s.retryAt&&!s.next.done)await delay(1100,signal);
   }
   if(signal.aborted||s!==scan)return;
   s.running=false;updateForm();renderResults();
@@ -802,7 +876,8 @@ function currentRows(){
   const f=Finder.clean($('#within').value),tier=$('#rank').value;
   const result=rows.filter(r=>r.n.includes(f)&&(tier==='rank'||tier===r.tier||r.ids.includes(tier)||(tier==='patternOnly'&&r.ids.length)));
   const order=$('#order').value;
-  return result.sort((a,b)=>order==='numeric'?a.n.localeCompare(b.n):order==='newest'?b.at-a.at:b.score-a.score||a.n.localeCompare(b.n));
+  result.sort((a,b)=>order==='numeric'?a.n.localeCompare(b.n):order==='newest'?b.at-a.at:b.score-a.score||a.n.localeCompare(b.n));
+  return page==='home'&&scan?.met&&scan.target?result.slice(0,scan.target):result;
 }
 function highlighted(n){
   const rule=page==='home'&&scan&&!scan.list?scan.rules.find(q=>q.op===n.slice(0,3)):null;
@@ -844,20 +919,25 @@ function renderResults(){
   $('#hideResults').hidden=isSaved;$('#export').hidden=!rows.length;
   $('#filters').hidden=!any && !$('#within').value && $('#rank').value==='rank';
   const state=$('#state'),next=$('#resume'), progress=$('.progress');
-  next.hidden=!s||s.next.done;
+  next.hidden=!s||s.met||s.next.done;
+  $('.state-row').classList.toggle('active',!!s?.running);
   progress.hidden=!s?.running;
   if(s){
-    state.className=s.error?'warn':'';
+    state.className=s.error?'warn':s.met?'met':'';
     let message=s.error?t(s.error):s.running?(document.hidden?t('background'):t('auto')+'…'):s.paused?t('paused'):t('done');
-    if(s.exact && s.done===1 && !any) message=t('noFound');
-    state.textContent=message+'  ·  '+s.done+(s.list?'/'+s.list.size:'')+t('checked');
+    if(!s.running&&s.next.done&&!s.met&&s.exact&&!any)message=t('noFound');
+    if(s.running&&s.retryAt)message=(s.exact?t('noFound')+' ':'')+t('repeatAt')+' '+when(s.retryAt);
+    if(s.met)message=t('reached');
+    const hits=s.list||s.exact?s.items.size:rows.length;
+    const targetText=s.target?'  ·  '+Math.min(hits,s.target)+'/'+s.target+' '+t('found'):'';
+    state.textContent=message+targetText+'  ·  '+s.done+t('checked');
     next.innerHTML=s.running?icon('stop')+t('stop'):icon('refresh')+t(s.error?'retry':'continue');
-    progress.classList.toggle('continuous',!s.list&&!s.exact);
-    progress.firstElementChild.style.width=s.list?(100*s.done/s.list.size)+'%':s.exact?'56%':'';
+    progress.classList.toggle('continuous',!s.target||!!s.retryAt);
+    progress.firstElementChild.style.width=s.target&&!s.retryAt?Math.min(100,100*hits/s.target)+'%':'';
   }
   $('.state-row').hidden=isSaved;
   $('#showMore').hidden=rows.length<=limit;
-  $('#cards').innerHTML=rows.length?rows.slice(0,limit).map(card).join(''):any?empty('search','noFilter'):isSaved?empty('heart','emptySaved','emptyHelp'):s.running?empty('radio','waiting'):s.error?empty('radio','service'):s.exact&&s.done?'':empty('search','noMatch','noMatchText');
+  $('#cards').innerHTML=rows.length?rows.slice(0,limit).map(card).join(''):any?empty('search','noFilter'):isSaved?empty('heart','emptySaved','emptyHelp'):s.running&&s.retryAt?empty('history',s.exact?'checkLater':'exhausted'):s.running?empty('radio','waiting'):s.error?empty('radio',s.error):s.exact&&s.done?'':empty('search','noMatch','noMatchText');
 }
 function renderPage(){
   $$('#nav a').forEach(a=>{if(a.dataset.page===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -911,7 +991,7 @@ function download(kind,rows){
 function listPanel(){
   modal('batch','<p>'+t('listHint')+'</p><textarea id="manual" aria-label="'+t('batch')+'" placeholder="018XXXXXXXX&#10;016XXXXXXXX"></textarea>'+
     '<input hidden type="file" id="upload" accept=".csv,.txt,text/csv,text/plain"><button class="secondary full" id="browse">'+icon('upload')+t('upload')+'</button>'+
-    '<p class="error" id="listError" role="alert" hidden></p><button class="primary full" id="runList">'+icon('check')+t('check')+'</button>');
+    '<label class="watch"><input type="checkbox" id="monitorList"><span>'+t('watchList')+'</span></label><p class="error" id="listError" role="alert" hidden></p><button class="primary full" id="runList">'+icon('check')+t('check')+'</button>');
   const error=k=>{$('#listError').hidden=false;$('#listError').textContent=t(k)};
   $('#browse').onclick=()=>$('#upload').click();
   $('#upload').onchange=async e=>{
@@ -928,7 +1008,7 @@ function listPanel(){
     }
     if(!rows.size)return error('invalid');
     $('#panel').close();resetForm();op=rows.size===1?[...rows][0].slice(0,3):'both';
-    startSearch([...rows])
+    startSearch([...rows],$('#monitorList').checked)
   }
 }
 $$('i[data-i]').forEach(el=>{el.innerHTML=icon(el.dataset.i);el.setAttribute('aria-hidden','true')});
@@ -946,13 +1026,37 @@ for(const input of inputs)input.oninput=()=>{
   resetScan()
 };
 $('#clear').onclick=()=>{resetForm();inputs[1].focus()};
+function selectGoal(n){
+  if(scan&&!scan.list&&!scan.exact&&n>scan.bound){
+    goalPicker();rejectInput('tooMany');return;
+  }
+  goal=n;goalPicker();$('#validation').hidden=true;
+  if(scan && !scan.exact && !scan.list){
+    if(scan.met||scan.next.done){resetScan();return}
+    scan.target=n||(scan.bound===1?1:0);
+    checkGoal(scan);updateForm();renderResults();
+  }
+}
+$('#goal').onchange=e=>{
+  if(e.target.value!=='custom')return selectGoal(Number(e.target.value));
+  goalPicker();
+  modal('goalTitle','<input type="tel" id="customGoal" inputmode="numeric" maxlength="9" placeholder="25" aria-label="'+t('goalTitle')+'"><p class="error" id="badGoal" hidden></p><button class="primary full" id="applyGoal">'+t('apply')+'</button>');
+  $('#applyGoal').onclick=()=>{
+    const n=Finder.clean($('#customGoal').value);
+    if(!/^\d+$/.test(n)||Number(n)<1){$('#badGoal').hidden=false;$('#badGoal').textContent=t('positive');return}
+    $('#panel').close();selectGoal(Number(n))
+  };
+  $('#customGoal').onkeydown=e=>{if(e.key==='Enter')$('#applyGoal').click()};
+  $('#customGoal').focus()
+};
+$('#watch').onchange=()=>{if(scan?.exact)resetScan()};
 $('#vipOnly').onclick=()=>{
   vipOnly=!vipOnly;$('#rank').value=vipOnly?'patternOnly':'rank';
-  limit=18;updateForm();renderResults();
+  limit=18;if(scan?.running)checkGoal(scan);updateForm();renderResults();
 };
 function toggleSearch(){
   if(scan?.running){stop();updateForm();renderResults()}
-  else if(scan&&!scan.next.done)runSearch();
+  else if(scan&&!scan.met&&!scan.next.done)runSearch();
   else startSearch();
 }
 $('#finder').onsubmit=e=>{
@@ -968,7 +1072,7 @@ $('#patterns').onclick=e=>{
 };
 $('#seePatterns').onclick=()=>{expanded=!expanded;renderPatterns()};
 $('#batch').onclick=listPanel;
-$('#help').onclick=()=>modal('help',['help1','help2','help3','help5','help4'].map(k=>'<p>'+t(k)+'</p>').join(''));
+$('#help').onclick=()=>modal('help',['help1','help2','help3','goalInfo','help5','help4'].map(k=>'<p>'+t(k)+'</p>').join(''));
 $('#dismiss').onclick=()=>$('#panel').close();
 $('#panel').onclick=e=>{if(e.target===$('#panel')){
   const rect=e.target.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.target.close()
@@ -980,7 +1084,7 @@ for(const node of [$('#order'),$('#within'),$('#rank')])node.oninput=()=>{
   if(node.id==='rank'&&page==='home'){
     vipOnly=node.value==='patternOnly';updateForm();
   }
-  limit=18;renderResults()
+  limit=18;if(scan?.running)checkGoal(scan);renderResults()
 };
 $('#cards').onclick=e=>{
   const action=e.target.closest('[data-action]')?.dataset.action;
