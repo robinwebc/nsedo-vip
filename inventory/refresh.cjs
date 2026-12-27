@@ -1,0 +1,286 @@
+/* Matching is shared by request generation, live suggestions and export. */
+const Finder = (() => {
+  'use strict';
+  const latin = s => String(s ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));
+  const clean = s => latin(s).trim().replace(/[\s()-]/g, '');
+  const local = s => clean(s).replace(/^\+?88(?=01[68])/, '');
+  const valid = n => /^01[68]\d{8}$/.test(n);
+  const operator = n => n.startsWith('016') ? 'AIRTEL' : 'ROBI';
+  const endpoint = 'https://da-api.robi.com.bd/da-nll/free-msisdn/get-msisdn-list';
+
+  // The selected operator owns the first three digits. The middle must
+  // have at least one subscriber digit on each side, even with blank ends.
+  function parse(op, start='', middle='', end='') {
+    const raw = local(start), mid = clean(middle), tail = clean(end);
+    if (!['016','018'].includes(op) || ![raw,mid,tail].every(v => /^\d*$/.test(v))) throw Error('digitsOnly');
+    if (/^01[68]/.test(raw) && !raw.startsWith(op)) throw Error('wrongOp');
+    if (/^01\d/.test(raw) && !raw.startsWith(op) && raw.length > 8) throw Error('wrongOp');
+    const head = raw.startsWith(op) ? raw.slice(3) : raw;
+    const left = Math.max(1,head.length);
+    const right = 8 - Math.max(1,tail.length) - mid.length;
+    if (mid ? left > right : head.length + tail.length > 8) throw Error(mid ? 'midLength' : 'tooLong');
+    return {op, head, mid, tail, left, right};
+  }
+  function matches(value, q) {
+    const n = local(value);
+    if (!valid(n) || !n.startsWith(q.op + q.head) || !n.endsWith(q.tail)) return false;
+    if (!q.mid) return true;
+    const pos = n.slice(3).indexOf(q.mid,q.left);
+    return pos >= q.left && pos <= q.right;
+  }
+  // Never conflate a negative availability result with a malformed response.
+  function extract(payload, target, q, directOnly=false) {
+    if (!payload || (typeof payload.available !== 'boolean' && !Array.isArray(payload.freeMsisdnList))) throw Error('service');
+    const rows = new Set();
+    if (payload.available === true && matches(target,q)) rows.add(target);
+    if (!directOnly && Array.isArray(payload.freeMsisdnList)) {
+      for (const entry of payload.freeMsisdnList) {
+        const n = local(entry);
+        if (n !== target && matches(n,q)) rows.add(n);
+      }
+    }
+    return [...rows];
+  }
+  async function check(n, signal) {
+    if (!valid(n)) throw Error('invalid');
+    const stop = new AbortController(), abort = () => stop.abort();
+    if (signal.aborted) throw Error('stopped');
+    signal.addEventListener('abort',abort,{once:true});
+    const timeout = setTimeout(abort,14000);
+    try {
+      const res = await fetch(endpoint,{
+        method:'POST', credentials:'omit', cache:'no-store', signal:stop.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({msisdn:'88'+n,brand:operator(n),simCategory:'PREPAID'})
+      });
+      if (res.status === 429) throw Error('busy');
+      if (!res.ok) throw Error('service');
+      return await res.json();
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort',abort);
+    }
+  }
+  function tags(n) {
+    const s=n.slice(3), a=[];
+    if (/(\d)\1{2}/.test(s)) a.push('repeat');
+    if (/(\d)(?!\1)(\d)\1\2/.test(s)) a.push('rhythm');
+    if (/(\d)\1(?!\1)(\d)\2/.test(s)) a.push('pair');
+    if (/(\d)(?!\1)(\d)\2\1/.test(s)) a.push('mirror');
+    for(let i=0;i<=4;i++){
+      const part=s.slice(i,i+4);
+      if ('0123456789'.includes(part)||'9876543210'.includes(part)){a.push('sequence');break;}
+    }
+    if (/(\d{3})\1/.test(s)) a.push('trio');
+    return a;
+  }
+  function rank(n) {
+    const s = n.slice(3), ids = tags(n);
+    const longest = Math.max(...s.match(/(\d)\1*/g).map(x=>x.length));
+    const score = Math.min(100, 8*ids.length+({3:17,4:34,5:48,6:55,7:65,8:75}[longest]||0)
+      + (ids.includes('trio') ? 30 : 0) + (ids.includes('sequence') ? 12 : 0)
+      + (8-new Set(s).size)*3 + (/(\d)\1{2}$/.test(s)?7:0));
+    return {ids,score,tier:score>=70?'diamond':score>=55?'gold':score>=40?'premium':''};
+  }
+  function* plan(q, seeds=[]) {
+    const offsets = q.mid ? Array.from({length:q.right-q.left+1},(_,i)=>i+q.left) : [0];
+    const templates = offsets.map(at=>{
+      const fixed=Array(8).fill(null);
+      for (const [s,start] of [[q.head,0],[q.mid,at],[q.tail,8-q.tail.length]]) {
+        [...s].forEach((d,i)=>fixed[start+i]=d);
+      }
+      return fixed;
+    });
+    const seen=new Set();
+    function* emit(n) {
+      if(matches(n,q) && !seen.has(n)) { seen.add(n); yield n; }
+    }
+    for (const n of seeds) if (matches(n,q)) yield* emit(n);
+    // A known series is only a starting point for an operator check.
+    const series = [...new Set([...seeds.filter(n=>valid(n)&&n.startsWith(q.op)).map(n=>n.slice(3,5)).slice(0,6),
+        ...(q.op==='018'?['04','05','06','07','08','09']:['00','01','02','03','04','05'])])];
+    const endings = [ '777777','123456','888888','121212','000000','112233','987654','999999','787878','666666','555555','222222','111111','333333','444444','000786' ];
+    const gaps = templates[0].filter(v=>v===null).length;
+    const combinations=10**gaps;
+    function fill(template,pattern) {
+      return q.op+template.map((v,i)=>v??pattern[i]).join('');
+    }
+    if(gaps===0){yield* emit(fill(templates[0],''));return;}
+    // Look near the middle of the subscriber number first.
+    if(q.mid && gaps>1){
+      const center = Math.ceil((8-q.mid.length)/2);
+      const centered = offsets.map((pos,i)=>({pos,t:templates[i]}))
+        .sort((a,b)=>Math.abs(a.pos-center)-Math.abs(b.pos-center));
+      // Alternate ordinary endings with patterned ones. All candidates,
+      // even previous matches, must pass a fresh operator request.
+      for (const tail of ['123434','123456']) {
+        for(const {t} of centered) yield* emit(fill(t, series[0]+tail));
+      }
+    }
+    // Cycle through different internal offsets. Unrelated operator suggestions
+    // never bypass the same positional test, including on continued searches.
+    if(gaps>1) for(let j=0;j<endings.length;j++){
+      for(const t of templates){
+        yield* emit(fill(t,series[j%series.length]+endings[j]));
+        if (q.mid || q.tail) yield* emit(fill(t,series[0]+endings[(j+1)%endings.length]));
+      }
+    }
+    for(let k=0;k<combinations;k++){
+      const digits=String((k*7919)%combinations).padStart(gaps,'0');
+      for(const [i,t] of templates.entries()){
+        let cursor=0;
+        const rest=t.map(v=>v??digits[cursor++]).join('');
+        // Each offset owns only its leftmost match. Keep just the short
+        // priority list in memory even when a search runs a long time.
+        if(q.mid && rest.indexOf(q.mid,q.left)!==offsets[i])continue;
+        const candidate=q.op+rest;
+        if(!seen.has(candidate) && matches(candidate,q))yield candidate;
+      }
+    }
+  }
+  return {local,clean,valid,operator,parse,matches,extract,check,tags,rank,plan};
+})();
+if(typeof module==='object' && module.exports) module.exports=Finder;
+
+// This code runs in the site and the scheduled inventory job. It never
+// considers the network prefix when deciding whether a number is special.
+const VipStock=(()=>{
+  const maxAge=12*60*60*1000;
+  const brands=['018','016'];
+  function pattern(n){
+    if(typeof n!=='string'||!Finder.valid(n))return null;
+    const s=n.slice(3);
+    const hits=[];
+    function add(id,at,len,priority){
+      hits.push({id,from:at+3,to:at+3+len,priority});
+    }
+    for(let i=0;i<6;i++){
+      const rest=s.slice(i);
+      const run=rest.match(/^(\d)\1{2,}/);
+      if(run)add('repeat',i,run[0].length,run[0].length*10);
+      if(rest.length>=6&&rest.slice(0,3)===rest.slice(3,6))add('trio',i,6,52);
+      if(rest.length<4)continue;
+      const four=rest.slice(0,4),[a,b,c,d]=four;
+      if(a!==b&&a===c&&b===d)add('rhythm',i,4,35);
+      if(a===b&&b!==c&&c===d)add('pair',i,4,33);
+      if((i===0||i===4)&&a!==b&&a===d&&b===c)add('mirror',i,4,31);
+      for(let len=rest.length;len>=4;len--){
+        const part=rest.slice(0,len);
+        if('0123456789'.includes(part)||'9876543210'.includes(part)){
+          add('sequence',i,len,8*len+4);break;
+        }
+      }
+    }
+    hits.sort((a,b)=>b.priority-a.priority||b.from-a.from);
+    return hits[0]||null;
+  }
+  function validRow(r,now=Date.now()){
+    return !!(r&&pattern(r.n)&&Number.isSafeInteger(r.at)&&r.at>0&&r.at<=now+60000&&now-r.at<maxAge);
+  }
+  function decode(feed,now=Date.now()){
+    if(feed?.schema!==1||!Number.isSafeInteger(feed.checkedAt)||feed.checkedAt<=0||
+      feed.checkedAt>now+60000||!Number.isSafeInteger(feed.checked)||feed.checked<1||
+      !Array.isArray(feed.rows)||feed.rows.length>100)throw Error('invalid stock');
+    const rows=new Map();
+    for(const r of feed.rows){
+      if(!validRow(r,now)||r.at>feed.checkedAt||rows.get(r.n)?.at>=r.at)continue;
+      rows.set(r.n,{n:r.n,at:r.at});
+    }
+    return {rows,checkedAt:feed.checkedAt,checked:feed.checked};
+  }
+  function confirm(n,payload){
+    if(!pattern(n)||typeof payload?.available!=='boolean')throw Error('service');
+    if(payload.msisdn!=null&&Finder.local(payload.msisdn)!==n)throw Error('service');
+    return payload.available;
+  }
+  // Switch prefixes, endings and pattern families each run. Operator
+  // alternatives enter the queue as candidates only, never as positive rows.
+  function candidate(op,seed,index){
+    const value=(Math.abs(seed)+index*167)%1000000;
+    const d=String(value%9+1),h=String(Math.floor(value/10)%9+1);
+    const pair=String(Math.floor(value/17)%100).padStart(2,'0');
+    const prefix=(op==='018'?['04','05','06','07','08','09']:['00','01','02','03','04','05'])[value%6];
+    const s=String((value*73)%1000).padStart(3,'0');
+    const four=['1212','1234','1122','7777','9090','8888','4567','8899','3333','9999'][value%10];
+    switch(index%7){
+      case 0: return op+prefix+s+d.repeat(3);
+      case 1: return op+h.repeat(3)+pair+'666';
+      case 2: return op+prefix+pair+four;
+      case 3: return op+prefix+'777'+s;
+      case 4: return op+'777'+pair+d.repeat(3);
+      case 5: return op+prefix+d.repeat(3)+s;
+      default:return op+prefix+pair+h.repeat(4);
+    }
+  }
+  function plan(ops,seed,known=[]){
+    const seen=new Set(),groups=ops.map(op=>({op,i:0,turn:0,queue:[],saved:known.filter(n=>pattern(n)&&n.startsWith(op))}));
+    let index=0;
+    function next(){
+      const g=groups[index++%groups.length];
+      g.turn++;
+      let n;
+      while(g.saved.length&&!n){
+        const v=g.saved.shift();if(!seen.has(v))n=v;
+      }
+      if(!n&&g.turn%3!==1){
+        while(g.queue.length&&!n){const v=g.queue.shift();if(!seen.has(v))n=v}
+      }
+      if(!n)do{n=candidate(g.op,seed,g.i++)}while(seen.has(n));
+      seen.add(n);
+      return n;
+    }
+    function offer(n,json){
+      const g=groups.find(g=>n.startsWith(g.op));
+      if(!g||!Array.isArray(json.freeMsisdnList))return;
+      const suggestions=json.freeMsisdnList.slice(0,250).map(Finder.local).filter(v=>v.startsWith(g.op)&&!seen.has(v)&&pattern(v));
+      g.queue=[...new Set([...g.queue,...suggestions])].sort((a,b)=>Finder.rank(b).score-Finder.rank(a).score).slice(0,50);
+    }
+    return {next,offer};
+  }
+  return {pattern,validRow,decode,confirm,plan,maxAge,brands};
+})();
+if(typeof module==='object'&&module.exports)module.exports=VipStock;
+
+// Only the scheduled public inventory is written to the data branch.
+// The browser's searches, saved numbers and history are never uploaded.
+const branch='vip-inventory';
+const repo='robinwebc/nsedo-vip';
+const api='https://api.github.com/repos/'+repo+'/contents/stock.json';
+const quota=32;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function inventory(method,body){
+  const res=await fetch(api+(method==='GET'?'?ref='+branch:''),{
+    method,redirect:'error',signal:AbortSignal.timeout(15000),
+    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+process.env.GH_TOKEN,'Content-Type':'application/json'},
+    body:body?JSON.stringify(body):undefined
+  });
+  if(method==='GET'&&res.status===404)return null;
+  if(!res.ok)throw Error('Inventory '+method+' failed '+res.status);
+  return res.json();
+}
+async function refresh(){
+  if(process.env.GITHUB_REPOSITORY!==repo||!process.env.GH_TOKEN)throw Error('Incorrect runner context');
+  const old=await inventory('GET');
+  const previous=old?VipStock.decode(JSON.parse(Buffer.from(old.content,'base64').toString())):null;
+  const seed=Math.floor(Date.now()/10800000);
+  const plan=VipStock.plan(VipStock.brands,seed,previous?[...previous.rows.keys()]:[]);
+  const hits=[];
+  let checked=0,offered=0;
+  const signal=new AbortController().signal;
+  for(let i=0;i<quota;i++){
+    if(i)await wait(2000);
+    const n=plan.next();
+    const response=await Finder.check(n,signal);
+    if(VipStock.confirm(n,response))hits.push({n,at:Date.now()});
+    checked++;
+    offered+=Array.isArray(response.freeMsisdnList)?response.freeMsisdnList.length:0;
+    plan.offer(n,response);
+  }
+  const rows=VipStock.brands.flatMap(op=>hits.filter(r=>r.n.startsWith(op)).sort((a,b)=>Finder.rank(b.n).score-Finder.rank(a.n).score).slice(0,6));
+  const feed={schema:1,checkedAt:Date.now(),checked,rows};
+  const saved=await inventory('PUT',{message:'Refresh confirmed prepaid VIP inventory',branch,sha:old?.sha,content:Buffer.from(JSON.stringify(feed)+'\n').toString('base64')});
+  const check=await inventory('GET');
+  if(!check||check.sha!==saved.content.sha)throw Error('Inventory readback failed');
+  console.log('Inventory verified.',{checked,offered,displayed:rows.length});
+}
+refresh().catch(err=>{console.error('Refresh ended early. Previous snapshot retained.',err.message);process.exitCode=1});
