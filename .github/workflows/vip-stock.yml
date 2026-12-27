@@ -1,0 +1,31 @@
+name: Refresh VIP stock
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['inventory/refresh.cjs']
+
+permissions:
+  contents: write
+concurrency:
+  group: nsedo-vip-inventory
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    if: github.repository == 'robinwebc/nsedo-vip' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            inventory
+      - name: Check prepaid inventory and update the data branch
+        if: hashFiles('inventory/refresh.cjs') != ''
+        run: node inventory/refresh.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}
