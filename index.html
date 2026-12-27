@@ -566,10 +566,141 @@ dialog .watch{margin-top:14px}
  #keypad button{padding:0 2px;font-size:.82rem}
  #keypad #newLine{font-size:.82rem;padding:0 4px}
 }
+.nav-short{display:none}
+nav a[data-page=vip] [data-i=crown]{color:var(--gold)}
+#maskNotes:has(#autoHint:not([hidden])){gap:5px 12px;flex-wrap:wrap}
+#autoHint{color:var(--purple);font-size:.94rem;font-weight:700;letter-spacing:.055em}
+#browseStock,#vipCategories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+[data-grade=vip]{--grade:var(--purple)}
+[data-grade=gold]{--grade:var(--gold)}
+[data-grade=premium]{--grade:var(--aqua)}
+#browseStock a,#vipCategories a{
+ min-height:55px;border-radius:15px;color:var(--sub);font-size:1.06rem;font-weight:600;gap:11px;
+ border:1px solid color-mix(in srgb,var(--grade) 15%,var(--stroke));
+ background:linear-gradient(112deg,color-mix(in srgb,var(--grade) 7%,transparent),transparent 95%),var(--surface);
+}
+#browseStock a{min-height:49px;font-size:1rem;gap:9px;border-radius:13px}
+#browseStock .i,#vipCategories .i{width:21px;height:21px;color:var(--grade)}
+#vipCategories a b,#browseStock a b,#vipBrands b{font-size:.875rem;font-weight:700;line-height:1.4;padding:2px 8px;color:var(--grade);border-radius:8px;background:color-mix(in srgb,var(--grade) 10%,transparent);font-variant-numeric:tabular-nums}
+#vipCategories a[aria-current],#vipCategories a:hover,#browseStock a:hover{
+ border-color:color-mix(in srgb,var(--grade) 75%,var(--stroke));color:var(--grade);background:linear-gradient(110deg,color-mix(in srgb,var(--grade) 15%,transparent),color-mix(in srgb,var(--grade) 5%,transparent)),var(--surface);
+ box-shadow:inset 0 -2px color-mix(in srgb,var(--grade) 80%,transparent)
+}
+.vip-hero{display:flex;position:relative;isolation:isolate;align-items:center;min-height:215px;margin-top:28px;padding:26px 36px;overflow:hidden;border:1px solid color-mix(in srgb,var(--grade) 18%,var(--stroke));border-radius:24px;background:radial-gradient(ellipse farthest-corner at 78% 57%,var(--aura),transparent 66%),linear-gradient(100deg,color-mix(in srgb,var(--grade) 5%,transparent),transparent 55%),var(--surface)}
+.vip-hero::before{content:"";position:absolute;inset:0 0 0 39%;z-index:-2;background:radial-gradient(color-mix(in srgb,var(--purple) 32%,transparent) 1px,transparent 1.25px) 0 0/21px 21px;mask-image:radial-gradient(ellipse at 65% center,black,transparent 76%)}
+.vip-art{width:40%;height:100%;position:absolute;right:2%;z-index:-1;pointer-events:none}
+.vip-copy{max-width:64%}
+.vip-copy .eyebrow{color:var(--grade)}
+#vipTitle{font-size:clamp(2rem,3.8vw,2.82rem);margin:9px 0 6px}
+.vip-copy p{color:var(--sub);font-size:1.05rem;line-height:1.5}
+.vip-info,.vip-info>span,.vip-controls,#vipBrands,.vip-query,.vip-commands,.vip-desc{display:flex;align-items:center}
+.vip-info{margin-top:8px;gap:6px 20px;flex-wrap:wrap}
+.vip-info>span{gap:7px;color:var(--muted);font-size:.92rem}
+.vip-info .i{width:16px;height:16px}
+.vip-info .quiet{color:var(--purple);font-size:.92rem}
+.vip-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 15px;padding:20px 22px 15px;margin-top:19px;border:1px solid var(--stroke);border-radius:20px;background:var(--surface)}
+#vipBrands{gap:4px;font-size:.95rem;padding:4px;background:var(--field);border-radius:14px;border:1px solid var(--stroke)}
+#vipBrands button{color:var(--muted);padding:0 14px;min-height:42px;border-radius:10px;gap:8px}
+#vipBrands b{font-size:.8rem;padding:1px 5px;color:var(--sub);background:var(--surface2)}
+#vipBrands button[aria-pressed=true]{background:var(--aura);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--focus) 55%,var(--stroke));color:var(--purple)}
+#vipBrands button[aria-pressed=true] b{color:var(--purple);background:var(--aura)}
+.vip-query{border:1px solid var(--stroke);gap:10px;padding-inline:15px;color:var(--muted);background:var(--field);border-radius:13px}
+.vip-query:focus-within{box-shadow:0 0 0 3px var(--aura);border-color:var(--focus)}
+#vipDigits{border:0;background:none;color:var(--ink);padding:0;height:50px;box-shadow:none}
+#vipDigits::placeholder{font-size:1rem}
+#vipMore{height:52px;min-width:168px;font-size:1.03rem;width:100%}
+#vipPreview{grid-column:1/-1;color:var(--muted);font-size:.92rem}
+#vipPreview b{letter-spacing:.04em;color:var(--ink);white-space:nowrap}
+#vipPreview em{font-style:normal;color:var(--grade)}
+#vipStatus{margin-top:16px;color:var(--sub);font-size:.97rem}
+#vipStatus.error,#vipPreview.invalid{color:var(--red)}
+#vipStatus.working{color:var(--purple)}
+#vipStatus.working::before{content:'';vertical-align:middle;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;background:var(--purple);box-shadow:0 0 0 5px var(--aura)}
+.vip-view #matches{margin-top:24px}
+.vip-view #resultTitle .count{color:var(--grade);background:color-mix(in srgb,var(--grade) 10%,transparent)}
+.vip-view #cards{margin-top:13px}
+.vip-card{background:linear-gradient(114deg,color-mix(in srgb,var(--grade) 5%,transparent),transparent 70%),var(--surface);border-color:color-mix(in srgb,var(--grade) 15%,var(--stroke))}
+.vip-card .number{font-size:clamp(1.3rem,1.85vw,1.56rem);letter-spacing:.06em}
+.vip-card mark{background:color-mix(in srgb,var(--grade) 12%,transparent);color:var(--grade);border-radius:.28em;padding:0 .09em}
+.vip-desc{gap:10px;font-size:.92rem;color:var(--sub);margin:1px 0 10px;font-weight:600}
+.vip-desc span+span{padding-left:10px;border-left:1px solid var(--stroke);color:var(--grade)}
+.vip-card .badge.previous{color:var(--muted)}
+.vip-card .meta{gap:6px 13px}
+.vip-card .bottom{margin-top:12px;padding-top:7px}
+.vip-view .empty .i{color:var(--grade)}
+.vip-view .actions{gap:18px}
+.vip-view .empty p{font-size:1rem}
+@media(min-width:661px) and (max-width:920px){
+ nav{gap:16px}nav a{font-size:.94rem;gap:5px}
+ .nav-long{display:none}.nav-short{display:inline}
+ .vip-controls{padding:16px 13px;gap:8px 11px}
+ #vipBrands button{padding:0 10px}#vipBrands b{display:none}
+ #vipMore{min-width:132px;padding:0 15px}
+ .vip-hero{padding:22px 24px}.vip-art{right:0}
+}
+@media(max-width:660px){
+ .nav-long{display:none}.nav-short{display:inline}
+ .vip-hero{min-height:160px;border-radius:18px;margin-top:16px;padding:19px 17px 13px}
+ .vip-copy{max-width:100%;width:100%}
+ .vip-copy .eyebrow{font-size:.69rem;letter-spacing:1.45px;gap:6px}
+ .vip-copy .eyebrow .i{width:17px;height:17px}
+ #vipTitle{font-size:clamp(1.48rem,6.5vw,1.9rem);margin:7px 0 5px}
+ .vip-copy p{font-size:.94rem;max-width:65%}
+ .vip-art{width:48%;right:-4%;height:80%;top:3%}
+ .vip-info{gap:2px 12px;margin-top:9px;justify-content:space-between}
+ .vip-info>span,.vip-info .quiet{font-size:.86rem;gap:5px}
+ .vip-info .quiet{min-height:30px}
+ .vip-info>span .i{height:14px;width:14px}
+ #browseStock,#vipCategories{gap:7px;margin-top:13px}
+ #browseStock a,#vipCategories a{border-radius:12px;gap:5px;min-height:48px;font-size:.94rem}
+ #browseStock .i,#vipCategories .i{width:17px;height:17px}
+ #vipCategories a b,#browseStock a b{font-size:.8rem;padding:1px 5px;border-radius:6px}
+ .vip-controls{margin-top:14px;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px;padding:12px;border-radius:16px}
+ #vipBrands{grid-column:1/-1;padding:3px}
+ #vipBrands button{flex:1;min-height:39px;font-size:.92rem;padding:0 3px;gap:7px}
+ #vipDigits{height:46px;font-size:1.06rem;letter-spacing:.05em}
+ .vip-query{padding-inline:10px;gap:7px}
+ .vip-query .i{width:16px}
+ #vipDigits::placeholder{font-size:.94rem}
+ #vipMore{height:48px;min-width:105px;font-size:.97rem;padding:0 11px;gap:6px}
+ #vipMore .i{width:18px}
+ #vipPreview{font-size:.9rem}
+ .vip-view #resultTitle{font-size:1.12rem;gap:6px}
+ .vip-view .actions{gap:10px}
+ #vipBatch{font-size:.9rem;gap:4px}
+ .vip-view #matches{margin-top:20px}
+ .vip-card .number{font-size:1.47rem}
+ .vip-card .meta{font-size:.87rem}
+ .vip-view .actions .i{width:16px;height:16px}
+ #maskNotes:has(#autoHint:not([hidden])){justify-content:space-between}
+ #autoHint{font-size:.89rem}
+}
+@media(max-width:410px){
+ .vip-info .quiet span,#vipBatch span{display:none}
+ .vip-info .quiet,#vipBatch{width:34px;min-height:34px}
+ .vip-info .quiet .i,.vip-view .actions #vipBatch .i{width:19px;height:19px}
+ .vip-info{gap:4px}
+ #browseStock a,#vipCategories a{gap:4px;font-size:.9rem}
+ #browseStock a>[data-i],#vipCategories a>[data-i]{width:16px}
+ .vip-art{width:51%;right:-6%}
+ .vip-copy p{font-size:.91rem}
+ #vipTime{font-size:.83rem}
+}
+@media(max-width:360px){
+ #browseStock a>[data-i],#vipCategories a>[data-i]{display:none}
+ .vip-art{right:-7%;width:49%;top:2%}
+ .vip-hero{padding:15px 12px 10px}
+ #vipDigits::placeholder{font-size:.82rem}
+ #vipMore{min-width:88px;padding:0 7px;font-size:.9rem}
+ #vipMore .i,.vip-query .i{display:none}
+ #vipPreview b{font-size:.82rem}
+ #vipTime{font-size:.81rem}
+ .vip-view .actions{gap:5px}
+}
 </style>
 </head>
 <body>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6m-5 0 3-3a4.2 4.2 0 1 1 6 6l-3 3m-2 0-3 3a4.2 4.2 0 1 1-6-6l3-3" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4q0-1.5 1.5-.75l12 7.8q1.5.95 0 1.9l-12 7.8Q6 21.5 6 20Z" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16ZM14 6l4 4" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" /></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 19v-6M10 19V5m6 14V9m5 10H2" /></symbol><symbol id="i-mask" viewBox="0 0 24 24"><path d="M4 6h16M4 18h16M9 3l-3 18M18 3l-3 18" /></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" /></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M17 17l5 5M20 10.7a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z" /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.5 5.5c-2.3-2.5-6.4-2.3-8.5.6-2.1-2.9-6.2-3.1-8.5-.6C.2 9.3 2.8 13.8 12 21 21.2 13.8 23.8 9.3 20.5 5.5Z" /></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1.9 6.6M3 5v6h6M12 7v5l3 2" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z" /></symbol><symbol id="i-globe" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.7 7 6.7 17 12 22 17.3 17 17.3 7 12 2Z" /></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 6 5.6 5L12 3l4.4 8L22 6l-3 11H5ZM6 21h12" /></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M2 5l1.2 1.2L5.5 3M2 12l1.2 1.2L5.5 10M2 19l1.2 1.2L5.5 17" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" /></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3q0 8 8 9-8 1-8 9-1-8-8-9 7-1 8-9ZM19 2v5m-2.5-2.5h5M20 16v4m-2-2h4" /></symbol><symbol id="i-radio" viewBox="0 0 24 24"><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M5 15v5h14v-5M12 3v12m-5-5 5 5 5-5" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M5 15v5h14v-5M12 3v12m-5-7 5-5 5 5" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.25" /></symbol><symbol id="i-stop" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12 10 10 0 0 1 22 12ZM7.5 12l3 3 6-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h12v12H9zM5 15H3V3h12v2" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-.8 6M21 4v6h-6" /></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15m-8 5v6m4-6v6" /></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m15 3 4 4-4 4m4-4H7q-4 0-4 5M9 21l-4-4 4-4m-4 4h12q4 0 4-5" /></symbol><symbol id="i-loop" viewBox="0 0 24 24"><path d="M12 12C1-5-3 28 12 12 23-5 27 28 12 12Z" /></symbol><symbol id="i-steps" viewBox="0 0 24 24"><path d="M2 19h6v-5h5V9h5V4h4" /></symbol><symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 2v20M8 6l-6 12h6ZM16 6l6 12h-6Z" /></symbol><symbol id="i-pair" viewBox="0 0 24 24"><path d="M2 5h7v14H2zM15 5h7v14h-7z" /></symbol><symbol id="i-circle" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 .1 0M12 7a5 5 0 1 0 .1 0" /></symbol><symbol id="i-filled" viewBox="0 0 24 24"><path d="M20.5 5.5c-2.3-2.5-6.4-2.3-8.5.6-2.1-2.9-6.2-3.1-8.5-.6C.2 9.3 2.8 13.8 12 21 21.2 13.8 23.8 9.3 20.5 5.5Z" fill="currentColor"/></symbol><symbol id="wave-0" viewBox="0 0 126 80"><path d="M8 85 Q 80 64 60 50 T142 4 M13 85 Q 77 64 66 50 T142 8 M18 85 Q 74 64 72 50 T142 12 M23 85 Q 71 64 78 50 T142 16 M28 85 Q 68 64 84 50 T142 20 M33 85 Q 65 64 90 50 T142 24 M38 85 Q 62 64 96 50 T142 28 M43 85 Q 59 64 102 50 T142 32 M48 85 Q 56 64 108 50 T142 36 M53 85 Q 53 64 114 50 T142 40 M58 85 Q 50 64 120 50 T142 44 M63 85 Q 47 64 126 50 T142 48" fill="none" stroke="currentColor" stroke-width=".85"/></symbol><symbol id="wave-1" viewBox="0 0 126 80"><path d="M-30 86 C 57 83 54 9 134 13 M-21 86 C 57 83 54 14 134 17 M-12 86 C 57 83 54 19 134 21 M-3 86 C 57 83 54 24 134 25 M6 86 C 57 83 54 29 134 29 M15 86 C 57 83 54 34 134 33 M24 86 C 57 83 54 39 134 37 M33 86 C 57 83 54 44 134 41 M42 86 C 57 83 54 49 134 45 M51 86 C 57 83 54 54 134 49 M60 86 C 57 83 54 59 134 53 M69 86 C 57 83 54 64 134 57" fill="none" stroke="currentColor" stroke-width=".85"/></symbol><symbol id="wave-2" viewBox="0 0 126 80"><path d="M5 85 L 52 62 84 34 135 14 M10 85 L 52 65 84 38 135 18 M15 85 L 52 68 84 42 135 22 M20 85 L 52 71 84 46 135 26 M25 85 L 52 74 84 50 135 30 M30 85 L 52 77 84 54 135 34 M35 85 L 52 80 84 58 135 38 M40 85 L 52 83 84 62 135 42 M45 85 L 52 86 84 66 135 46 M50 85 L 52 89 84 70 135 50 M55 85 L 52 92 84 74 135 54 M60 85 L 52 95 84 78 135 58" fill="none" stroke="currentColor" stroke-width=".85"/></symbol><symbol id="wave-3" viewBox="0 0 126 80"><path d="M6 90 Q 73 -6 135 27 M12 90 Q 75 -2 135 32 M18 90 Q 77 2 135 37 M24 90 Q 79 6 135 42 M30 90 Q 81 10 135 47 M36 90 Q 83 14 135 52 M42 90 Q 85 18 135 57 M48 90 Q 87 22 135 62 M54 90 Q 89 26 135 67 M60 90 Q 91 30 135 72 M66 90 Q 93 34 135 77 M72 90 Q 95 38 135 82" fill="none" stroke="currentColor" stroke-width=".85"/></symbol></defs></svg>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><symbol id="i-gold" viewBox="0 0 24 24"><path d="M6 6h12l4 12H2L6 6Zm1 7h10m-9 5 2-5h4l2 5" /></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12L2 9ZM2 9h20M9 3 7 9l5 12 5-12-2-6" /></symbol><symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6m-5 0 3-3a4.2 4.2 0 1 1 6 6l-3 3m-2 0-3 3a4.2 4.2 0 1 1-6-6l3-3" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4q0-1.5 1.5-.75l12 7.8q1.5.95 0 1.9l-12 7.8Q6 21.5 6 20Z" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16ZM14 6l4 4" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" /></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 19v-6M10 19V5m6 14V9m5 10H2" /></symbol><symbol id="i-mask" viewBox="0 0 24 24"><path d="M4 6h16M4 18h16M9 3l-3 18M18 3l-3 18" /></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" /></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M17 17l5 5M20 10.7a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z" /></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.5 5.5c-2.3-2.5-6.4-2.3-8.5.6-2.1-2.9-6.2-3.1-8.5-.6C.2 9.3 2.8 13.8 12 21 21.2 13.8 23.8 9.3 20.5 5.5Z" /></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1.9 6.6M3 5v6h6M12 7v5l3 2" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z" /></symbol><symbol id="i-globe" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.7 7 6.7 17 12 22 17.3 17 17.3 7 12 2Z" /></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 6 5.6 5L12 3l4.4 8L22 6l-3 11H5ZM6 21h12" /></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M2 5l1.2 1.2L5.5 3M2 12l1.2 1.2L5.5 10M2 19l1.2 1.2L5.5 17" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" /></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3q0 8 8 9-8 1-8 9-1-8-8-9 7-1 8-9ZM19 2v5m-2.5-2.5h5M20 16v4m-2-2h4" /></symbol><symbol id="i-radio" viewBox="0 0 24 24"><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M5 15v5h14v-5M12 3v12m-5-5 5 5 5-5" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M5 15v5h14v-5M12 3v12m-5-7 5-5 5 5" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.25" /></symbol><symbol id="i-stop" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12 10 10 0 0 1 22 12ZM7.5 12l3 3 6-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h12v12H9zM5 15H3V3h12v2" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-.8 6M21 4v6h-6" /></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15m-8 5v6m4-6v6" /></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m15 3 4 4-4 4m4-4H7q-4 0-4 5M9 21l-4-4 4-4m-4 4h12q4 0 4-5" /></symbol><symbol id="i-loop" viewBox="0 0 24 24"><path d="M12 12C1-5-3 28 12 12 23-5 27 28 12 12Z" /></symbol><symbol id="i-steps" viewBox="0 0 24 24"><path d="M2 19h6v-5h5V9h5V4h4" /></symbol><symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 2v20M8 6l-6 12h6ZM16 6l6 12h-6Z" /></symbol><symbol id="i-pair" viewBox="0 0 24 24"><path d="M2 5h7v14H2zM15 5h7v14h-7z" /></symbol><symbol id="i-circle" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 .1 0M12 7a5 5 0 1 0 .1 0" /></symbol><symbol id="i-filled" viewBox="0 0 24 24"><path d="M20.5 5.5c-2.3-2.5-6.4-2.3-8.5.6-2.1-2.9-6.2-3.1-8.5-.6C.2 9.3 2.8 13.8 12 21 21.2 13.8 23.8 9.3 20.5 5.5Z" fill="currentColor"/></symbol><symbol id="wave-0" viewBox="0 0 126 80"><path d="M8 85 Q 80 64 60 50 T142 4 M13 85 Q 77 64 66 50 T142 8 M18 85 Q 74 64 72 50 T142 12 M23 85 Q 71 64 78 50 T142 16 M28 85 Q 68 64 84 50 T142 20 M33 85 Q 65 64 90 50 T142 24 M38 85 Q 62 64 96 50 T142 28 M43 85 Q 59 64 102 50 T142 32 M48 85 Q 56 64 108 50 T142 36 M53 85 Q 53 64 114 50 T142 40 M58 85 Q 50 64 120 50 T142 44 M63 85 Q 47 64 126 50 T142 48" fill="none" stroke="currentColor" stroke-width=".85"/></symbol><symbol id="wave-1" viewBox="0 0 126 80"><path d="M-30 86 C 57 83 54 9 134 13 M-21 86 C 57 83 54 14 134 17 M-12 86 C 57 83 54 19 134 21 M-3 86 C 57 83 54 24 134 25 M6 86 C 57 83 54 29 134 29 M15 86 C 57 83 54 34 134 33 M24 86 C 57 83 54 39 134 37 M33 86 C 57 83 54 44 134 41 M42 86 C 57 83 54 49 134 45 M51 86 C 57 83 54 54 134 49 M60 86 C 57 83 54 59 134 53 M69 86 C 57 83 54 64 134 57" fill="none" stroke="currentColor" stroke-width=".85"/></symbol><symbol id="wave-2" viewBox="0 0 126 80"><path d="M5 85 L 52 62 84 34 135 14 M10 85 L 52 65 84 38 135 18 M15 85 L 52 68 84 42 135 22 M20 85 L 52 71 84 46 135 26 M25 85 L 52 74 84 50 135 30 M30 85 L 52 77 84 54 135 34 M35 85 L 52 80 84 58 135 38 M40 85 L 52 83 84 62 135 42 M45 85 L 52 86 84 66 135 46 M50 85 L 52 89 84 70 135 50 M55 85 L 52 92 84 74 135 54 M60 85 L 52 95 84 78 135 58" fill="none" stroke="currentColor" stroke-width=".85"/></symbol><symbol id="wave-3" viewBox="0 0 126 80"><path d="M6 90 Q 73 -6 135 27 M12 90 Q 75 -2 135 32 M18 90 Q 77 2 135 37 M24 90 Q 79 6 135 42 M30 90 Q 81 10 135 47 M36 90 Q 83 14 135 52 M42 90 Q 85 18 135 57 M48 90 Q 87 22 135 62 M54 90 Q 89 26 135 67 M60 90 Q 91 30 135 72 M66 90 Q 93 34 135 77 M72 90 Q 95 38 135 82" fill="none" stroke="currentColor" stroke-width=".85"/></symbol></defs></svg>
 <header class="top">
   <div class="wrap header-row">
     <a class="brand" href="#/" aria-label="nSedo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
@@ -582,8 +713,9 @@ dialog .watch{margin-top:14px}
 </svg>
 <span>nSedo</span></a>
     <nav id="nav">
-      <a href="#/" data-page="home"><i data-i="search"></i><span data-t="findNav"></span></a>
-      <a href="#/favourites" data-page="saved"><i data-i="heart"></i><span data-t="saved"></span><b id="savedCount" hidden></b></a>
+      <a href="#/" data-page="home"><i data-i="search"></i><span class="nav-long" data-t="findNav"></span><span class="nav-short" data-t="search"></span></a>
+      <a href="#/vip" data-page="vip"><i data-i="crown"></i><span data-t="vipNav"></span></a>
+      <a href="#/favourites" data-page="saved"><i data-i="heart"></i><span class="nav-long" data-t="saved"></span><span class="nav-short" data-t="vipShortSaved"></span><b id="savedCount" hidden></b></a>
       <a href="#/history" data-page="history"><i data-i="history"></i><span data-t="history"></span></a>
     </nav>
     <div class="utilities">
@@ -743,7 +875,7 @@ dialog .watch{margin-top:14px}
       </div>
       <div id="maskNotes" class="row">
         <button type="button" id="guide" class="quiet"><i data-i="info"></i><span data-t="maskGuide"></span></button>
-
+        <span id="autoHint" hidden></span>
       </div>
       <div class="row opts">
         <button id="same" type="button" class="quiet" aria-pressed="false"><span data-t="same"></span><span class="switch" aria-hidden="true"></span></button>
@@ -758,6 +890,79 @@ dialog .watch{margin-top:14px}
       <p class="error" role="alert" id="validation" hidden></p>
     </form>
     <div id="pinnedBar" hidden></div>
+    <div id="browseStock" role="group" aria-label="VIP">
+      <a data-grade="vip" href="#/vip"><i data-i="crown"></i><span data-t="vip"></span><b hidden></b></a>
+      <a data-grade="gold" href="#/gold"><i data-i="gold"></i><span data-t="gold"></span><b hidden></b></a>
+      <a data-grade="premium" href="#/premium"><i data-i="gem"></i><span data-t="premium"></span><b hidden></b></a>
+    </div>
+  </section>
+  <section id="vipBoard" aria-labelledby="vipTitle" hidden>
+    <div class="vip-hero">
+      <div class="vip-copy">
+        <div class="eyebrow"><i data-i="crown"></i> VIP COLLECTION</div>
+        <h1 id="vipTitle" data-t="vipTitle"></h1>
+        <p data-t="vipIntro"></p>
+        <div class="vip-info">
+          <span><i data-i="clock"></i><span id="vipTime"></span></span>
+          <button id="vipHelp" type="button" class="quiet"><i data-i="info"></i><span data-t="vipAbout"></span></button>
+        </div>
+      </div>
+      <svg class="vip-art" aria-hidden="true" viewBox="0 0 390 215" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="vipHalo"><stop stop-color="#975bff" stop-opacity=".62"/><stop offset="1" stop-color="#7332c7" stop-opacity="0"/></radialGradient>
+    <linearGradient id="vipPlate" x1=".15" x2=".87" y1=".06" y2="1"><stop stop-color="#fff4fc"/><stop offset=".21" stop-color="#bb84ff"/><stop offset=".57" stop-color="#8042e2"/><stop offset="1" stop-color="#30106d"/></linearGradient>
+    <linearGradient id="vipEdge" x1="0" x2="1" y1=".3" y2=".8"><stop stop-color="#eacffa"/><stop offset=".24" stop-color="#9667ec"/><stop offset=".72" stop-color="#a16dfd"/><stop offset="1" stop-color="#ffebff"/></linearGradient>
+    <linearGradient id="vipFace" x1=".15" x2=".82" y1="0" y2="1"><stop stop-color="#9a5fff"/><stop offset=".5" stop-color="#7131ee"/><stop offset="1" stop-color="#3e129d"/></linearGradient>
+    <linearGradient id="vipMetal" x1=".15" x2=".87" y1=".1" y2=".9"><stop stop-color="#fff5c2"/><stop offset=".24" stop-color="#ffcb63"/><stop offset=".47" stop-color="#fff2b9"/><stop offset=".85" stop-color="#ffba45"/><stop offset="1" stop-color="#dc7828"/></linearGradient>
+    <linearGradient id="vipLoop"><stop stop-color="#a377ff" stop-opacity="0"/><stop offset=".2" stop-color="#a377ff"/><stop offset=".6" stop-color="#dcc9ff"/><stop offset="1" stop-color="#8862fa" stop-opacity="0"/></linearGradient>
+    <path id="vipStars" d="M0-12Q1-1 11 0Q1 1 0 12Q-1 1-11 0Q-1-1 0-12Z"/>
+    <path id="vipMedal" d="M-67-32Q-67-44-57-50L-10-77Q0-83 10-77L57-50Q67-44 67-32V32Q67 44 57 50L10 77Q0 83-10 77L-57 50Q-67 44-67 32Z"/>
+    <path id="vipCrown" d="M-39-21Q-40-25-36-23L-16-8-2-31Q0-35 2-31L16-8 36-23Q40-25 39-21L30 15Q29 18 26 18H-26Q-29 18-30 15Z"/>
+  </defs>
+  <ellipse cx="210" cy="112" rx="173" ry="111" fill="url(#vipHalo)"/>
+  <g transform="rotate(-17 200 113)" stroke="url(#vipLoop)">
+    <ellipse cx="200" cy="113" rx="180" ry="41" opacity=".25"/>
+    <ellipse cx="200" cy="113" rx="163" ry="34" opacity=".48"/>
+    <ellipse cx="200" cy="113" rx="154" ry="29" opacity=".24"/>
+  </g>
+  <g transform="translate(205 105) rotate(10)">
+    <use href="#vipMedal" y="10" fill="#4c229f" stroke="#a376ff"/>
+    <use href="#vipMedal" y="6" fill="url(#vipPlate)" stroke="#8053da"/>
+    <use href="#vipMedal" fill="url(#vipPlate)" stroke="url(#vipEdge)" stroke-width="2"/>
+    <use href="#vipMedal" transform="scale(.9)" fill="#4e228e" stroke="#d8baff" stroke-width="1.6"/>
+    <use href="#vipMedal" transform="translate(0 2) scale(.88)" fill="url(#vipFace)" stroke="#bd8cfd"/>
+    <use href="#vipMedal" transform="scale(.805)" stroke="#ede1ff" opacity=".55" stroke-dasharray="1.5 4"/>
+    <use href="#vipCrown" y="5" fill="#4c158c" stroke="#582299" stroke-width="4"/>
+    <use href="#vipCrown" y="3" fill="#a25225" stroke="#ef9d40"/>
+    <use href="#vipCrown" fill="url(#vipMetal)" stroke="#fff4bf" stroke-width="1.5"/>
+    <path d="m0-8 7 10-7 10-7-10Z" fill="#9142ef" stroke="#fff0b5" stroke-width="1.8"/>
+    <rect x="-30" y="23" width="60" height="7" rx="3.5" fill="url(#vipMetal)" stroke="#ffe4ab"/>
+    <g fill="url(#vipMetal)" stroke="#fff9cf"><circle cx="-39" cy="-24" r="5"/><circle cx="39" cy="-24" r="5"/><circle cy="-34" r="5"/></g>
+  </g>
+  <g fill="#fcf3ff"><use href="#vipStars" x="111" y="59"/><use href="#vipStars" x="284" y="138"/><use href="#vipStars" x="227" y="28"/></g>
+  <g fill="#ffda90"><use href="#vipStars" transform="translate(309 54) scale(.67)"/><use href="#vipStars" transform="translate(81 121) scale(.55)"/></g>
+  <g fill="url(#vipPlate)"><circle cx="89" cy="155" r="6"/><circle cx="334" cy="82" r="5"/><circle cx="144" cy="31" r="3"/><circle cx="301" cy="169" r="3"/></g>
+</svg>
+
+    </div>
+    <div id="vipCategories" role="group" aria-label="VIP">
+      <a data-grade="vip" href="#/vip"><i data-i="crown"></i><span data-t="vip"></span><b>0</b></a>
+      <a data-grade="gold" href="#/gold"><i data-i="gold"></i><span data-t="gold"></span><b>0</b></a>
+      <a data-grade="premium" href="#/premium"><i data-i="gem"></i><span data-t="premium"></span><b>0</b></a>
+    </div>
+    <form class="vip-controls" id="vipForm" novalidate>
+      <div id="vipBrands" role="group">
+        <button type="button" data-vip-brand="both"><span data-t="vipAll"></span><b>0</b></button>
+        <button type="button" data-vip-brand="018">Robi <b>0</b></button>
+        <button type="button" data-vip-brand="016">Airtel <b>0</b></button>
+      </div>
+      <label class="vip-query"><i data-i="search"></i><input id="vipDigits" type="tel" inputmode="numeric" maxlength="24" dir="ltr" autocomplete="off" aria-describedby="vipPreview"></label>
+      <div class="vip-commands">
+        <button id="vipMore" type="submit" class="primary"></button>
+      </div>
+      <div id="vipPreview" aria-live="polite"></div>
+    </form>
+    <div id="vipStatus" role="status" hidden></div>
   </section>
   <section id="secondary" hidden>
     <h1 id="viewTitle"></h1><p id="viewText"></p>
@@ -767,6 +972,7 @@ dialog .watch{margin-top:14px}
     <div class="row results-head">
       <h2 id="resultTitle"></h2>
       <div class="row actions">
+        <button id="vipBatch" type="button" class="quiet" hidden><i data-i="refresh"></i><span data-t="vipBatch"></span></button>
         <button id="hideResults" class="quiet"><i data-i="x"></i><span data-t="close"></span></button>
         <button id="export" class="secondary"><i data-i="download"></i><span data-t="download"></span></button>
       </div>
@@ -892,13 +1098,45 @@ const Finder = (() => {
     if (/(\d{3})\1/.test(s)) a.push('trio');
     return a;
   }
+  function special(n){
+    if(typeof n!=='string'||!valid(n))return null;
+    const s=n.slice(3);
+    const hits=[];
+    function add(id,at,len,priority){
+      hits.push({id,from:at+3,to:at+3+len,priority});
+    }
+    for(let i=0;i<6;i++){
+      const rest=s.slice(i);
+      const run=rest.match(/^(\d)\1{2,}/);
+      if(run)add('repeat',i,run[0].length,run[0].length*10);
+      if(rest.length>=6&&rest.slice(0,3)===rest.slice(3,6))add('trio',i,6,52);
+      if(rest.length<4)continue;
+      const four=rest.slice(0,4),[a,b,c,d]=four;
+      if(a!==b&&a===c&&b===d)add('rhythm',i,4,35);
+      if(a===b&&b!==c&&c===d)add('pair',i,4,33);
+      if((i===0||i===4)&&a!==b&&a===d&&b===c)add('mirror',i,4,31);
+      for(let len=rest.length;len>=4;len--){
+        const part=rest.slice(0,len);
+        if('0123456789'.includes(part)||'9876543210'.includes(part)){
+          add('sequence',i,len,8*len+4);break;
+        }
+      }
+    }
+    hits.sort((a,b)=>b.priority-a.priority||b.from-a.from);
+    if(!hits.length)return null;
+    const best=hits[0];
+    const twoTriples=/(\d)\1{2}.*(\d)\2{2}/.test(s);
+    const tier=best.priority>=44||twoTriples?'premium':best.priority>=35?'gold':'vip';
+    return {...best,tier};
+  }
   function rank(n) {
     const s = n.slice(3), ids = tags(n);
     const longest = Math.max(...s.match(/(\d)\1*/g).map(x=>x.length));
     const score = Math.min(100, 8*ids.length+({3:17,4:34,5:48,6:55,7:65,8:75}[longest]||0)
       + (ids.includes('trio') ? 30 : 0) + (ids.includes('sequence') ? 12 : 0)
       + (8-new Set(s).size)*3 + (/(\d)\1{2}$/.test(s)?7:0));
-    return {ids,score,tier:score>=70?'diamond':score>=55?'gold':score>=40?'premium':''};
+    const highlight=special(n);
+    return {ids,score,tier:highlight?.tier||'',highlight};
   }
   function* plan(q, seeds=[]) {
     const offsets = q.mid ? Array.from({length:q.right-q.left+1},(_,i)=>i+q.left) : [0];
@@ -956,9 +1194,161 @@ const Finder = (() => {
       }
     }
   }
-  return {local,clean,valid,operator,parse,matches,extract,check,tags,rank,plan};
+  return {local,clean,valid,operator,parse,matches,extract,check,tags,special,rank,plan};
 })();
 if(typeof module==='object' && module.exports) module.exports=Finder;
+// This code runs in the site and the scheduled inventory job. It never
+// considers the network prefix when deciding whether a number is special.
+const VipStock=(()=>{
+  const maxAge=12*60*60*1000;
+  const brands=['018','016'];
+  const pattern=Finder.special;
+  function validRow(r,now=Date.now()){
+    return !!(r&&pattern(r.n)&&Number.isSafeInteger(r.at)&&r.at>0&&r.at<=now+60000&&now-r.at<maxAge);
+  }
+  function decode(feed,now=Date.now()){
+    if(feed?.schema!==1||!Number.isSafeInteger(feed.checkedAt)||feed.checkedAt<=0||
+      feed.checkedAt>now+60000||!Number.isSafeInteger(feed.checked)||feed.checked<1||
+      !Array.isArray(feed.rows)||feed.rows.length>256)throw Error('invalid stock');
+    const rows=new Map();
+    for(const r of feed.rows){
+      if(!validRow(r,now)||r.at>feed.checkedAt||rows.get(r.n)?.at>=r.at)continue;
+      rows.set(r.n,{n:r.n,at:r.at});
+    }
+    return {rows,checkedAt:feed.checkedAt,checked:feed.checked};
+  }
+  function confirm(n,payload){
+    if(!pattern(n)||typeof payload?.available!=='boolean')throw Error('service');
+    if(payload.msisdn!=null&&Finder.local(payload.msisdn)!==n)throw Error('service');
+    return payload.available;
+  }
+  function prefixes(value,op='both'){
+    const n=Finder.local(value);
+    if(!/^\d{0,11}$/.test(n))throw Error('digitsOnly');
+    if(/^01[68]/.test(n))return [n];
+    if(n.length>8)throw Error('wrongOp');
+    return (op==='both'?brands:[op]).map(code=>code+n);
+  }
+  function expand(value,op){
+    const lines=value.split(/[\n\r,;|]+/).filter(v=>v.trim());
+    let filled=false;
+    const masks=lines.flatMap(v=>{
+      const n=Finder.local(v);
+      if(!/^\d{1,10}$/.test(n))return [v];
+      if(n.length>8&&!/^01[68]/.test(n))return [v];
+      filled=true;
+      return prefixes(n,op).map(p=>p.padEnd(11,'X'));
+    });
+    return {filled,text:masks.join('\n')};
+  }
+  // A coprime stride covers all completions of the exact prefix once.
+  // Short prefixes begin with likely motifs to avoid a run of plain numbers.
+  function* tailored(head,tier,seed){
+    const gaps=11-head.length,count=10**gaps,first=new Set();
+    if(gaps>=5){
+      for(let k=0;k<8;k++){
+        const i=(seed+k*13)%10000,d=String(i%10),e=String((i+3)%10);
+        const ending=tier==='vip'?d.repeat(3):tier==='gold'?[d.repeat(4),d+e+d+e,'1234','9876'][i%4]:
+          (gaps>=6&&k%2===0?d.repeat(3)+e.repeat(3):[d.repeat(5),'12345','54321'][i%3]);
+        let filler=String((i*37)%100000).padStart(5,'0');
+        if(head.length===3)filler=(head==='018'?'0'+(4+i%6):'0'+i%6)+filler.slice(-3);
+        const n=head+filler.slice(0,gaps-ending.length)+ending;
+        if(!first.has(n)&&pattern(n)?.tier===tier){first.add(n);yield n}
+      }
+    }
+    for(let i=0;i<count;i++){
+      const n=head+(gaps?String((seed+i*7919)%count).padStart(gaps,'0'):'');
+      if(!first.has(n)&&pattern(n)?.tier===tier)yield n;
+    }
+  }
+  function focused(heads,tier,seed){
+    const sources=heads.map(h=>tailored(h,tier,seed)),seen=new Set(),pool=new Set();
+    let i=0;
+    function next(){
+      if(pool.size&&seen.size%3!==0){
+        const n=pool.values().next().value;pool.delete(n);seen.add(n);return {value:n,done:false};
+      }
+      while(sources.length){
+        i%=sources.length;
+        const r=sources[i].next();
+        if(r.done){sources.splice(i,1);continue}
+        i++;
+        if(seen.has(r.value))continue;
+        pool.delete(r.value);seen.add(r.value);return r;
+      }
+      return {done:true};
+    }
+    function offer(json){
+      if(!Array.isArray(json.freeMsisdnList))return;
+      for(const v of json.freeMsisdnList.slice(0,250)){
+        const n=Finder.local(v);
+        if(pool.size<40&&!seen.has(n)&&heads.some(h=>n.startsWith(h))&&pattern(n)?.tier===tier)pool.add(n);
+      }
+    }
+    return {next,offer};
+  }
+  // Switch prefixes, endings and pattern families each run. Operator
+  // alternatives enter the queue as candidates only, never as positive rows.
+  function candidate(op,seed,index){
+    const value=(Math.abs(seed)+index*167)%1000000;
+    const d=String(value%9+1),h=String(Math.floor(value/10)%9+1);
+    const pair=String(Math.floor(value/17)%100).padStart(2,'0');
+    const prefix=(op==='018'?['04','05','06','07','08','09']:['00','01','02','03','04','05'])[value%6];
+    const s=String((value*73)%1000).padStart(3,'0');
+    const four=['1212','1234','1122','7777','9090','8888','4567','8899','3333','9999'][value%10];
+    switch(index%7){
+      case 0: return op+prefix+s+d.repeat(3);
+      case 1: return op+h.repeat(3)+pair+'666';
+      case 2: return op+prefix+pair+four;
+      case 3: return op+prefix+'777'+s;
+      case 4: return op+'777'+pair+d.repeat(3);
+      case 5: return op+prefix+(Number(pair)%2===0?s+s:d.repeat(3)+h.repeat(3));
+      default:return op+prefix+pair+h.repeat(4);
+    }
+  }
+  function plan(ops,seed,known=[]){
+    const seen=new Set(),groups=ops.map(op=>({op,i:0,turn:0,queue:[],saved:known.filter(n=>pattern(n)&&n.startsWith(op))}));
+    let index=0;
+    function next(){
+      const g=groups[index++%groups.length];
+      g.turn++;
+      let n;
+      while(g.saved.length&&!n){
+        const v=g.saved.shift();if(!seen.has(v))n=v;
+      }
+      if(!n&&g.turn%3!==1){
+        while(g.queue.length&&!n){const v=g.queue.shift();if(!seen.has(v))n=v}
+      }
+      if(!n)do{n=candidate(g.op,seed,g.i++)}while(seen.has(n));
+      seen.add(n);
+      return n;
+    }
+    function offer(n,json){
+      const g=groups.find(g=>n.startsWith(g.op));
+      if(!g||!Array.isArray(json.freeMsisdnList))return;
+      const suggestions=json.freeMsisdnList.slice(0,250).map(Finder.local).filter(v=>v.startsWith(g.op)&&!seen.has(v)&&pattern(v));
+      g.queue=[...new Set([...g.queue,...suggestions])].sort((a,b)=>Finder.rank(b).score-Finder.rank(a).score).slice(0,50);
+    }
+    return {next,offer};
+  }
+  // Earlier positives keep their original timestamp until rechecked.
+  // Reserve some checks for discovery even when many numbers are listed.
+  function rotation(previous,seed){
+    const confirmed=new Map(previous?.rows||[]);
+    const queue=brands.flatMap(op=>[...confirmed.values()].filter(r=>r.n.startsWith(op))
+       .sort((a,b)=>a.at-b.at).slice(0,8).map(r=>r.n));
+    const stream=plan(brands,seed,queue);
+    function record(n,response,at){
+      if(confirm(n,response))confirmed.set(n,{n,at});
+      else confirmed.delete(n);
+      stream.offer(n,response);
+    }
+    const rows=now=>[...confirmed.values()].filter(r=>validRow(r,now)).map(r=>({...r,tier:pattern(r.n).tier}));
+    return {next:stream.next,record,rows};
+  }
+  return {pattern,validRow,decode,confirm,plan,rotation,maxAge,brands,prefixes,expand,focused};
+})();
+if(typeof module==='object'&&module.exports)module.exports=VipStock;
 /* A mask is a local 11-digit number. X is independent, other letters
    bind the same digit at every occurrence. No expanded phone list is kept. */
 const Masks=(()=>{
@@ -1059,7 +1449,8 @@ const Masks=(()=>{
         yield at(rank);
       }
     }
-    return {raw,ops,total,hasXX,same:hasXX&&same,at,matching,plan};
+    const prefixOnly=raw.length===1&&!same&&/^01[68]\d*X+$/.test(raw[0]);
+    return {raw,ops,total,hasXX,same:hasXX&&same,prefixOnly,at,matching,plan};
   }
   function series(op,heads,tails){
     if(!['016','018','both'].includes(op)||!heads.length||!tails.length)throw Error('pickBoth');
@@ -1218,6 +1609,32 @@ Object.assign(labels,{
 labels.replaceQuery=['এই লিংক খুললে আগের অসম্পূর্ণ সার্চটি বন্ধ হবে।','Opening this link will replace the unfinished search.'];
 
 labels.maskShort=['প্যাটার্ন','Pattern'];labels.fieldsShort=['সাধারণ','Basic'];
+Object.assign(labels,{
+  vipNav:['VIP নম্বর','VIP numbers'],vipShortSaved:['পছন্দ','Saved'],vip:['ভিআইপি','VIP'],
+  vipTitle:['বিশেষ নম্বর','Special numbers'],
+  vipIntro:['রবি ও এয়ারটেলের খালি নম্বর প্রতি ৩ ঘণ্টায় স্বয়ংক্রিয়ভাবে খোঁজা হয়।','Robi and Airtel prepaid stock is checked automatically every 3 hours.'],
+  vipTime:['সর্বশেষ যাচাই','Last checked'],vipAbout:['কীভাবে বাছাই হয়','How we sort'],
+  vipAll:['সব','All'],vipBatch:['সব যাচাই','Recheck all'],vipMore:['আরও খুঁজুন','Find more'],
+  vipPrefix:['নম্বরের শুরুর অঙ্ক','First digits'],vipExample:['018, 016 বা 777','018, 016 or 777'],
+  vipPrefixHint:['শুরুর অঙ্ক দিন। বাকি ঘরগুলো নিজেই পূরণ হবে।','Enter the first digits. The remaining places fill automatically.'],
+  vipConfirm:['অপারেটরের কাছে খালি পাওয়া গেছে','Confirmed at check'],vipFalse:['নম্বরটি আর খালি নেই। তালিকা থেকে সরানো হয়েছে।','This number is no longer available and has been removed.'],
+  vipQueued:['সর্বশেষ তালিকা আনা হচ্ছে…','Loading the latest list…'],vipOffline:['নতুন তালিকা আনা যায়নি। সরাসরি খুঁজতে পারেন।','Could not refresh the list. You can still search directly.'],
+  vipStale:['নতুন তালিকার অপেক্ষায়','Waiting for an update'],vipChoose:['নম্বরের ধরন','Number type'],
+  vipMatch:['মিলবে','Matches'],vipEmpty:['এই বিভাগে এখনো নম্বর পাওয়া যায়নি','No numbers found in this category yet'],
+  vipEmptyText:['আরও খুঁজতে ওপরের সার্চ বাটনে চাপুন অথবা অন্য বিভাগ দেখুন।','Search above to look for more or choose another category.'],
+  vipIntro1:['অপারেটর যাচাইয়ের সময় খালি বললেই নম্বর রাখা হয়। ৫ মিনিটের বেশি পুরোনো ফল বুকিংয়ের আগে আবার যাচাই করুন। ১২ ঘণ্টা পর পুরোনো ফল বাদ যায়।','Only numbers confirmed available by the operator are kept. Recheck results older than 5 minutes before booking. Results expire after 12 hours.'],
+  vipIntro2:['অপারেটরের কোড বাদ দিয়ে অঙ্কের মিল দিয়ে অ্যাপ এই তিন ভাগ করে। এগুলো অপারেটরের দামের বিভাগ নয়।','The app groups patterns in the eight digits after the carrier code. These categories do not indicate carrier pricing.'],
+  vipRule:['একই অঙ্ক ৩ বার, 1122-এর মতো ডাবল জোড়া অথবা শুরু বা শেষে 1221-এর মতো আয়না।','Three identical digits, a double pair like 1122 or a mirror like 1221 at either end.'],
+  goldRule:['একই অঙ্ক ৪ বার, 1234 বা 4321-এর মতো ধারাবাহিক অঙ্ক অথবা 1212-এর মতো একই জোড়া দুবার।','Four identical digits, four consecutive digits such as 1234 or 4321, or a pair repeated as in 1212.'],
+  premiumRule:['একই বা ধারাবাহিক অঙ্ক ৫ বার বা বেশি, দুই সেট ট্রিপল অথবা 123123-এর মতো ৩ অঙ্কের পুনরাবৃত্তি।','Five or more repeating or consecutive digits, two triples, or a repeated block like 123123.'],
+  vipPriority:['একাধিক মিল থাকলে প্রিমিয়াম, তারপর গোল্ড, তারপর ভিআইপি ধরা হয়। একটি নম্বর একবারই দেখায়।','Premium takes precedence over Gold, followed by VIP. Each number is listed once.'],
+  vipPersonal:['অটো তালিকা সবার জন্য। আপনার নিজের সার্চের মিল শুধু এই ব্রাউজারে থাকে।','The automatic list is public. Matches from your own searches stay in this browser.'],
+  vipChecking:['যাচাই চলছে','Checking'],vipCount:['যাচাই হয়েছে','Checked'],vipHit:['খালি মিলেছে','Found'],vipEnd:['যাচাই শেষ','Check complete'],
+  vipWrong:['এই অঙ্কে বাছাই করা বিভাগের কোনো নম্বর তৈরি হয় না। অন্য বিভাগ দেখুন।','No number with these digits fits this category. Choose another category.'],
+  vipOnlyHere:['আগের তালিকা দেখাচ্ছে','Showing the last list'],vipRecent:['এইমাত্র খালি মিলেছে','Available at check'],
+  autoDigits:['বাকি ঘর অটো পূরণ হবে','Remaining digits fill automatically'],possibleDigits:['টি সম্ভাবনা',' possible'],
+  autoHelp:['শুধু 018 বা 018777 লিখুন। প্রতিটি ফাঁকা ঘর ০ থেকে ৯ দিয়ে পূরণ হবে। কোড ছাড়া লিখলে নির্বাচিত অপারেটরের কোডের পর থেকে মিলবে।','Enter 018 or 018777. Each open place can be any digit from 0 to 9. Digits entered without a carrier code follow the selected carrier prefix.']
+});
 (() => {
 'use strict';
 const $=selector=>document.querySelector(selector), $$=selector=>[...document.querySelectorAll(selector)];
@@ -1268,7 +1685,7 @@ function updateLanguage(){
   accessible($('#batch'),t('batch'));accessible($('#dismiss'),t('close'));accessible($('#hideResults'),t('close'));
   accessible($('#operators'),t('operator'));accessible($('#nav'),t('findNav'));
   accessible($('#within'),t('within'));$('#within').placeholder=t('within');
-  options($('#rank'),['rank','patternOnly','diamond','gold','premium','repeat','rhythm','mirror','sequence','pair']);
+  options($('#rank'),['rank','patternOnly','vip','gold','premium','repeat','rhythm','mirror','sequence','pair']);
   options($('#order'),['best','newest','numeric']);
   accessible($('#rank'),t('rank'));accessible($('#order'),t('sort'));
   goalPicker();maskPicker();updateIcons();updateForm();renderPatterns();renderPage();
@@ -1309,6 +1726,7 @@ function updateForm(){
   $('#go').classList.toggle('resume',!!resume);
   $('#pin').hidden=$('#share').hidden=!pattern;
   if(pattern)refreshMask();
+  if(page==='home'&&!scan)stockShortcuts();
   $('#pinnedBar').hidden=!pattern||!pins.length||!!scan;
   const action=scan?.list?'checkAgain':pattern?(maskGoal<0?'check':maskGoal>0?'startScan':'unlimited'):full?'check':'unlimited';
   $('#go').innerHTML=running?icon('stop')+t('stop'):resume?icon('refresh')+t(scan.error?'retry':'continue'):icon(action==='unlimited'?'loop':'search')+t(action);
@@ -1433,8 +1851,9 @@ async function runSearch(){
       const json=await Finder.check(n,signal);
       if(signal.aborted||s!==scan)return;
       if((s.pattern||s.list||s.exact)&&typeof json?.available!=='boolean')throw Error('service');
-      const numbers=Finder.extract(json,n,q,!!s.list||!!s.pattern);
+      const numbers=Finder.extract(json,n,q,!!s.list||!!s.pattern&&!s.pattern.prefixOnly);
       const at=Date.now();
+      if(typeof stock!=='undefined')rememberVip(n,json,at);
       const existed=s.items.has(n);
       if(json.available===false)s.items.delete(n);
       for(const v of numbers){
@@ -1464,6 +1883,7 @@ async function runSearch(){
   s.running=false;s.persist?.();updateForm();renderResults();
 }
 function currentRows(){
+  if(page==='vip')return vipRows();
   const rows=page==='saved'?[...saved].map(n=>({n,at:0,...Finder.rank(n)})):scan?[...scan.items.values()].filter(r=>conforms(r.n,scan)):[];
   const f=Finder.clean($('#within').value),tier=$('#rank').value;
   const result=rows.filter(r=>(!activeGroup||page!=='home'||!scan?.queue||scan.queue.key(r.n)===activeGroup)&&r.n.includes(f)&&(tier==='rank'||tier===r.tier||r.ids.includes(tier)||(tier==='patternOnly'&&r.ids.length)));
@@ -1509,6 +1929,8 @@ function renderResults(){
   const totalSaved=saved.size+pins.length;
   $('#savedCount').hidden=!totalSaved;$('#savedCount').textContent=totalSaved;
   $('#checkSaved').hidden=!isSaved||!saved.size;
+  $('#vipBatch').hidden=true;
+  if(page==='vip')return drawStock();
   $('#breakdown').hidden=!s?.queue;
   $('#matches').hidden=page==='history'||(!isSaved&&!s);
   if($('#matches').hidden)return;
@@ -1566,21 +1988,27 @@ function maskPicker(){
 }
 function refreshMask(){
   const box=$('#masks'),count=$('#maskCount');
-  const key=String(same)+box.value;
+  const key=op+String(same)+box.value;
   if(draftKey!==key){
     compiled=null;draftError=null;draftKey=key;
     try{
-      compiled=Masks.parse(box.value,same);
+      const auto=VipStock.expand(box.value,op);
+      compiled=Masks.parse(auto.text,same);
+      compiled.filled=auto.filled;
       compiled.parts=Series.partition(compiled);
       if(compiled.parts.groups.length<2||compiled.parts.endings)perGroup=false;
     }catch(e){compiled=null;draftError=e}
     maskPicker();
   }
   paintInput();
+  const autoHint=$('#autoHint');
+  autoHint.hidden=!compiled?.filled;
+  autoHint.textContent=compiled?.filled?compiled.raw[0]+(compiled.raw.length>1?' +'+(compiled.raw.length-1):''):'';
+  $('#guide span').textContent=t(compiled?.filled?'autoDigits':'maskGuide');
   $('#removeMask').hidden=!box.value;
   $('#same').hidden=!(compiled?.hasXX??/X.*X/i.test(box.value));
   $('#same').setAttribute('aria-pressed',String(same));
-  count.textContent=compiled?operatorLabel(compiled.ops)+' · '+quantity(compiled.total):'';
+  count.textContent=compiled?operatorLabel(compiled.ops)+' · '+(compiled.prefixOnly?comma(compiled.total)+t('possibleDigits'):quantity(compiled.total)):'';
   box.setAttribute('aria-invalid',String(!!draftError&&!!box.value));
 }
 function changeMode(newMode){
@@ -1681,10 +2109,10 @@ function drawCoverage(s){
   $('#passInfo').textContent=(s.watch?t('pass')+' '+s.pass+' · ':'')+t('remaining')+' '+comma(remaining);
   if(!isBn())$('#passInfo').textContent=(s.watch?t('pass')+' '+s.pass+' · ':'')+comma(remaining)+' left';
   $('#activeTime').textContent=s.lastAt?t('lastChecked')+' '+when(s.lastAt)+' (BD)':'';
-  $('#eta').textContent=s.running&&s.pace&&count>1&&remaining>0&&!s.met&&!s.retryAt&&!document.hidden?t('approx')+' '+duration(remaining*s.pace):'';
+  $('#eta').textContent=s.running&&s.pace&&count>1&&remaining>0&&!s.met&&!s.retryAt&&!document.hidden&&!(s.pattern?.prefixOnly&&total>10000)?t('approx')+' '+duration(remaining*s.pace):'';
 }
 function maskGuide(){
-  modal('syntax',['syntax1','syntax2','syntax3','perHelp','syntax4','saveInfo','savedProgress'].map(k=>'<p>'+t(k)+'</p>').join(''));
+  modal('syntax',['autoHelp','syntax1','syntax2','syntax3','perHelp','syntax4','saveInfo','savedProgress'].map(k=>'<p>'+t(k)+'</p>').join(''));
 }
 function seriesDialog(){
   let code=compiled?.ops.length===2?'both':compiled?.ops[0]||'018';
@@ -1928,9 +2356,264 @@ $('#groups').onclick=e=>{
   filterSeries(activeGroup===key?'':key);
 };
 $('#clearGroup').onclick=()=>filterSeries('');
+// Only the scheduled, operator-confirmed list is shared. Device checks and
+// negative rechecks override older snapshots without publishing any input.
+const grades=['vip','gold','premium'];
+const stockKey='nsedo.vip-device.v1',feedKey='nsedo.vip-stock.v1';
+const dataURL='https://raw.githubusercontent.com/robinwebc/nsedo-vip/vip-inventory/stock.json';
+const stock={grade:'vip',op:'both',local:new Map(),cloud:new Map(),received:0,checkedAt:0,
+  loading:false,offline:false,run:null,resume:null,message:'',warning:false};
+const oldLocal=read(stockKey,[]);
+if(Array.isArray(oldLocal))for(const r of oldLocal){
+  if(VipStock.validRow(r)&&typeof r.free==='boolean')stock.local.set(r.n,r);
+}
+function adoptStock(data){
+  const feed=VipStock.decode(data);
+  if(feed.checkedAt<stock.checkedAt)return;
+  const old=stock.cloud;
+  stock.cloud=feed.rows;stock.checkedAt=feed.checkedAt;
+  let updated=false;
+  for(const [n,r] of stock.local){
+    if(!VipStock.validRow(r)||stock.cloud.get(n)?.at>=r.at||
+      (old.has(n)&&!stock.cloud.has(n)&&r.at<=feed.checkedAt)){
+      stock.local.delete(n);updated=true;
+    }
+  }
+  if(updated)persistLocal();
+}
+try{adoptStock(read(feedKey,null))}catch{}
+function persistLocal(){
+  const now=Date.now();
+  for(const [n,r] of stock.local)if(!VipStock.validRow(r,now))stock.local.delete(n);
+  const rows=[...stock.local.values()].sort((a,b)=>b.at-a.at).slice(0,500);
+  stock.local=new Map(rows.map(r=>[r.n,r]));
+  write(stockKey,rows);
+}
+function rememberVip(n,payload,at){
+  let free;
+  try{free=VipStock.confirm(n,payload)}catch{return}
+  if(!free&&!stock.cloud.has(n)&&!stock.local.has(n))return;
+  stock.local.set(n,{n,at,free});
+  persistLocal();
+  if(page==='home')stockShortcuts();
+}
+async function loadStock(){
+  if(stock.loading||Date.now()-stock.received<180000)return;
+  stock.loading=true;stock.offline=false;
+  if(page==='vip')drawStock();
+  const control=new AbortController(),deadline=setTimeout(()=>control.abort(),13000);
+  try{
+    const response=await fetch(dataURL+'?v='+Math.floor(Date.now()/180000),{
+      credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:control.signal
+    });
+    if(!response.ok)throw Error('stock');
+    const data=await response.json();
+    adoptStock(data);
+    if(stock.checkedAt===data.checkedAt)write(feedKey,data);
+    stock.received=Date.now();
+  }catch{stock.offline=true}
+  finally{
+    clearTimeout(deadline);stock.loading=false;
+    if(page==='vip')drawStock();
+    else if(page==='home')stockShortcuts();
+  }
+}
+function visibleStock(){
+  const now=Date.now(),list=new Map(stock.cloud);
+  for(const [n,r] of stock.local){
+    if(!VipStock.validRow(r,now)||r.at<(list.get(n)?.at||0))continue;
+    if(r.free)list.set(n,r);else list.delete(n);
+  }
+  return [...list.values()].filter(r=>VipStock.validRow(r,now)).map(({n,at})=>({n,at,...Finder.rank(n)}));
+}
+function homePrefix(){
+  const value=Finder.local(mode==='mask'?$('#masks').value:inputs[0].value).replace(/[xX]+$/,'');
+  if(!/^\d{1,11}$/.test(value))return {value:'',op:'both',heads:VipStock.brands};
+  try{
+    const heads=VipStock.prefixes(value,op);
+    return {value,op:heads.length===1?heads[0].slice(0,3):'both',heads};
+  }catch{return {value:'',op:'both',heads:VipStock.brands}}
+}
+function carryPrefix(){
+  if(page!=='home')return;
+  const state=homePrefix();
+  $('#vipDigits').value=state.value;stock.op=state.op;stock.resume=null;
+}
+$('#browseStock').addEventListener('click',carryPrefix);
+$('#nav a[data-page="vip"]').addEventListener('click',carryPrefix);
+function stockShortcuts(){
+  const {heads}=homePrefix();
+  const all=visibleStock().filter(r=>heads.some(h=>r.n.startsWith(h)));
+  accessible($('#browseStock'),t('vipChoose'));
+  for(const link of $$('#browseStock a')){
+    const el=link.querySelector('b');
+    el.hidden=!(stock.checkedAt||all.length);
+    el.textContent=String(all.filter(r=>r.tier===link.dataset.grade).length);
+  }
+}
+function stockHeads(){
+  try{return VipStock.prefixes($('#vipDigits').value,stock.op)}catch{return []}
+}
+function vipRows(all=visibleStock(),heads=stockHeads()){
+  return all.filter(r=>r.tier===stock.grade&&heads.some(h=>r.n.startsWith(h)))
+    .sort((a,b)=>b.score-a.score||b.at-a.at||a.n.localeCompare(b.n));
+}
+function vipNumber(row){
+  const {n,highlight:{from,to}}=row;
+  return n.slice(0,3)+' '+n.slice(3,from)+'<mark>'+n.slice(from,to)+'</mark>'+n.slice(to);
+}
+function stockTime(at){
+  const fmt={timeZone:'Asia/Dhaka',day:'2-digit',month:'short'};
+  return new Date(at).toLocaleDateString(isBn()?'bn-BD':'en-GB',fmt)+' · '+when(at);
+}
+function vipCard(r){
+  const {n,at,highlight}=r,liked=saved.has(n),fresh=Date.now()-at<=300000;
+  return '<article class="result vip-card" data-n="'+n+'"><div class="row"><span class="number" aria-label="'+n+'">'+vipNumber(r)+'</span>'+
+    '<button class="icon-btn" data-action="like" aria-label="'+t(liked?'remove':'save')+' '+n+'" aria-pressed="'+liked+'">'+icon(liked?'filled':'heart')+'</button></div>'+
+    '<div class="vip-desc"><span>'+brand(n)+'</span><span>'+t(highlight.id)+'</span></div>'+
+    '<div class="meta"><span class="badge'+(fresh?'':' previous')+'">'+icon(fresh?'check':'clock')+t(fresh?'available':'stale')+'</span>'+
+    '<time datetime="'+new Date(at).toISOString()+'">'+stockTime(at)+'</time></div>'+
+    '<div class="row bottom"><button class="quiet" data-action="copy">'+icon('copy')+t('copy')+'</button>'+
+    '<button class="quiet" data-action="check" '+(stock.run?'disabled':'')+'>'+icon('refresh')+t('recheck')+'</button>'+
+    '<a target="_blank" rel="noopener noreferrer" href="'+sites[n.slice(0,3)]+'">'+t('open')+'</a></div></article>';
+}
+function renderStockStatus(){
+  if(page!=='vip')return;
+  const run=stock.run,el=$('#vipStatus');
+  let txt=stock.message,warning=stock.warning;
+  if(run){
+    txt=(document.hidden?t('background'):t('vipChecking'))+' · '+comma(run.checked)+(run.total?' / '+run.total:'')+' · '+t('vipHit')+' '+run.found;
+  }else if(!txt&&stock.offline){txt=t('vipOffline');warning=true}
+  el.hidden=!txt;el.textContent=txt;
+  el.className=run?'working':warning?'error':'';
+}
+function drawStock(){
+  const heads=stockHeads(),all=visibleStock(),rows=vipRows(all,heads);
+  const run=stock.run,grade=stock.grade;
+  document.body.dataset.grade=grade;
+  $('#vipTitle').textContent=t(grade)+(isBn()?' নম্বর':' numbers');
+  $('#vipTime').textContent=stock.checkedAt&&Date.now()-stock.checkedAt<VipStock.maxAge? t('vipTime')+' '+stockTime(stock.checkedAt)+' (BD)':t(stock.loading?'vipQueued':'vipStale');
+  accessible($('#vipCategories'),t('vipChoose'));
+  const eligible=all.filter(r=>heads.some(h=>r.n.startsWith(h)));
+  for(const a of $$('#vipCategories a')){
+    const current=a.dataset.grade===grade;
+    if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    a.querySelector('b').textContent=eligible.filter(r=>r.tier===a.dataset.grade).length;
+  }
+  const input=$('#vipDigits'),value=Finder.local(input.value);
+  const tail=value.replace(/^01[68]/,'');
+  for(const b of $$('#vipBrands button')){
+    b.setAttribute('aria-pressed',String(b.dataset.vipBrand===(heads.length===1?heads[0].slice(0,3):stock.op)));
+    const op=b.dataset.vipBrand;
+    const allowed=all.filter(r=>r.tier===grade&&r.n.slice(3).startsWith(tail)&&(op==='both'||r.n.startsWith(op)));
+    b.querySelector('b').textContent=allowed.length;
+  }
+  input.setAttribute('aria-invalid',String(!heads.length));
+  const preview=$('#vipPreview');
+  preview.classList.toggle('invalid',!heads.length);
+  if(!heads.length)preview.textContent=/^\d*$/.test(value)?t('wrongOp'):t('digitsOnly');
+  else if(!value)preview.textContent=t('vipPrefixHint');
+  else preview.innerHTML=t('vipMatch')+' '+heads.map(h=>'<b>'+h+'<em>'+'X'.repeat(11-h.length)+'</em></b>').join(' / ');
+  const btn=$('#vipMore');
+  btn.disabled=!heads.length&&!run;
+  btn.classList.toggle('running',!!run);
+  btn.innerHTML=run?icon('stop')+t('stop'):stock.resume?icon('play')+t('continue'):icon('search')+t(value?'search':'vipMore');
+  $('#matches').hidden=false;$('#hideResults').hidden=true;
+  for(const sel of ['#filters','#coverage','#goalProgress','#breakdown','.state-row'])$(sel).hidden=true;
+  $('#resultTitle').innerHTML=t(grade)+' <span class="count">'+rows.length+'</span>';
+  $('#vipBatch').hidden=!rows.length;$('#vipBatch').disabled=!!run;
+  $('#export').hidden=!rows.length;
+  $('#showMore').hidden=rows.length<=limit;
+  const loading=stock.loading&&!rows.length;
+  $('#cards').innerHTML=rows.length?rows.slice(0,limit).map(vipCard).join(''):
+    run?empty('radio','vipChecking'):loading?empty('clock','vipQueued'):
+    empty(grade==='premium'?'gem':grade==='gold'?'gold':'crown','vipEmpty','vipEmptyText');
+  renderStockStatus();
+}
+function stopVip(){
+  const r=stock.run;
+  if(!r)return;
+  r.control.abort();stock.run=null;
+  if(!r.total)stock.resume=r;
+  stock.message=t('paused')+' · '+t('vipCount')+' '+r.checked;
+  if(page==='vip')drawStock();
+}
+function updateStockFilter(){
+  stopVip();stock.resume=null;stock.message='';stock.warning=false;limit=18;
+  drawStock();
+}
+$('#vipDigits').oninput=()=>{
+  const n=Finder.local($('#vipDigits').value);
+  if(/^01[68]/.test(n))stock.op=n.slice(0,3);
+  if(!n)stock.op='both';
+  updateStockFilter();
+};
+$('#vipBrands').onclick=e=>{
+  const b=e.target.closest('[data-vip-brand]');if(!b)return;
+  stock.op=b.dataset.vipBrand;
+  const box=$('#vipDigits'),value=Finder.local(box.value);
+  if(/^01[68]/.test(value))box.value=(stock.op==='both'?'':stock.op)+value.slice(3);
+  updateStockFilter();
+};
+function makeStockRun(numbers){
+  const source=numbers?numbers.values():VipStock.focused(stockHeads(),stock.grade,Date.now()%100000000);
+  return {source,checked:0,found:0,total:numbers?.length||0,next:source.next(),grade:stock.grade};
+}
+async function checkVip(numbers=null){
+  if(page!=='vip'||stock.run||!stockHeads().length)return;
+  const r=(!numbers&&stock.resume?.grade===stock.grade)?stock.resume:makeStockRun(numbers);
+  stock.resume=null;stock.warning=false;stock.message='';
+  if(r.next.done){stock.message=t('vipWrong');drawStock();return}
+  stock.run=r;r.control=new AbortController();
+  const signal=r.control.signal;
+  drawStock();
+  while(!r.next.done&&!signal.aborted){
+    if(document.hidden){stopVip();return}
+    const n=r.next.value;
+    try{
+      const result=await Finder.check(n,signal);
+      if(signal.aborted||stock.run!==r)return;
+      const free=VipStock.confirm(n,result),at=Date.now();
+      const visible=stock.local.has(n)||stock.cloud.has(n);
+      rememberVip(n,result,at);
+      r.checked++;if(free)r.found++;
+      r.source.offer?.(result);r.next=r.source.next();
+      if(free||visible)drawStock();else renderStockStatus();
+    }catch(e){
+      if(signal.aborted||stock.run!==r)return;
+      stock.message=t(e.message==='busy'?'busy':'service');stock.warning=true;break;
+    }
+    if(!r.next.done)await delay(1600,signal);
+  }
+  if(signal.aborted||stock.run!==r)return;
+  stock.run=null;
+  if(!stock.warning){
+    stock.message=r.total===1?(r.found?t('vipConfirm'):t('vipFalse')):
+      t('vipEnd')+' · '+t('vipCount')+' '+comma(r.checked)+' · '+t('vipHit')+' '+r.found;
+  }else if(!r.total)stock.resume=r;
+  drawStock();
+}
+$('#vipForm').onsubmit=e=>{e.preventDefault();if(stock.run)stopVip();else checkVip()};
+$('#vipBatch').onclick=()=>{const rows=vipRows().map(r=>r.n);if(rows.length)checkVip(rows)};
+$('#vipHelp').onclick=()=>modal('vipAbout','<p>'+t('vipIntro2')+'</p>'+grades.map(grade=>'<h3>'+t(grade)+'</h3><p>'+t(grade+'Rule')+'</p>').join('')+
+  '<p>'+t('vipPriority')+'</p><p>'+t('vipIntro1')+'</p><p>'+t('vipPersonal')+'</p>');
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stopVip();
+  else if(page==='vip'){drawStock();loadStock()}
+});
+setInterval(()=>{
+  if(document.hidden)return;
+  if(page==='vip'){drawStock();loadStock()}
+  else if(page==='home'){stockShortcuts();loadStock()}
+},60000);
 function renderPage(){
   $$('#nav a').forEach(a=>{if(a.dataset.page===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  $('#home').hidden=page!=='home';$('#secondary').hidden=page==='home';
+  $('#home').hidden=page!=='home';$('#secondary').hidden=page==='home'||page==='vip';
+  $('#vipBoard').hidden=page!=='vip';
+  document.body.classList.toggle('vip-view',page==='vip');
+  accessible($('#vipDigits'),t('vipPrefix'));$('#vipDigits').placeholder=t('vipExample');
+  accessible($('#vipHelp'),t('vipAbout'));
+  accessible($('#vipBrands'),t('operator'));accessible($('#vipBatch'),t('vipBatch'));
   $('#inspiration').hidden=page!=='home';$('#history').hidden=page!=='history';
   $('#viewTitle').textContent=t(page);$('#viewText').textContent=t(page+'Note');
   drawPins();
@@ -1944,9 +2627,14 @@ function renderPage(){
 }
 function navigate(){
   const hash=location.hash;
-  page=hash==='#/favourites'?'saved':hash==='#/history'?'history':'home';
+  const grade=hash.slice(2);
+  const inStock=hash.startsWith('#/')&&grades.includes(grade);
+  stopVip();
+  if(inStock){if(grade!==stock.grade)stock.resume=null;stock.grade=grade;stock.message='';stock.warning=false}
+  page=inStock?'vip':hash==='#/favourites'?'saved':hash==='#/history'?'history':'home';
   if(page!=='home')stop();
   filterReset();updateForm();renderPage();window.scrollTo({top:0,behavior:'instant'});
+  if(inStock||page==='home')loadStock();
   const key=hash.split('/')[2];
   if(hash.startsWith('#/p/'))loadLink(hash);
   if(hash.startsWith('#/category/')&&key){
@@ -2018,7 +2706,10 @@ $('#modes').onclick=e=>{
 };
 $('#guide').onclick=maskGuide;
 $('#series').onclick=seriesDialog;
-$('#masks').oninput=()=>{resetScan()};
+$('#masks').oninput=()=>{
+  if(/^\d{0,11}$/.test(Finder.local($('#masks').value)))same=false;
+  resetScan();
+};
 $('#masks').onkeydown=e=>{
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();toggleSearch()}
 };
@@ -2106,7 +2797,7 @@ $('#patterns').onclick=e=>{
 };
 $('#seePatterns').onclick=()=>{expanded=!expanded;renderPatterns()};
 $('#batch').onclick=listPanel;
-$('#help').onclick=()=>modal('help',['syntax2','syntax3','perHelp','syntax4','saveInfo','help1','help2','help3','goalInfo','savedProgress','help5','help4'].map(k=>'<p>'+t(k)+'</p>').join(''));
+$('#help').onclick=()=>modal('help',['autoHelp','syntax2','syntax3','perHelp','syntax4','saveInfo','help1','help2','help3','goalInfo','savedProgress','help5','help4'].map(k=>'<p>'+t(k)+'</p>').join(''));
 $('#dismiss').onclick=()=>$('#panel').close();
 $('#panel').onclick=e=>{if(e.target===$('#panel')){
   const rect=e.target.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.target.close()
@@ -2130,6 +2821,7 @@ $('#cards').onclick=e=>{
     write(favKey,[...saved]);renderResults();
   }
   if(action==='check'){
+    if(page==='vip')return checkVip([n]);
     home();changeMode('simple');resetForm();op=n.slice(0,3);inputs[0].value=n;$('#watch').checked=false;startSearch();
     $('#finder').scrollIntoView({block:'start'});
   }
@@ -2160,6 +2852,7 @@ $('#export').onclick=()=>{
 };
 addEventListener('hashchange',navigate);
 addEventListener('pagehide',stop);
+addEventListener('pagehide',stopVip);
 addEventListener('pageshow',e=>{if(e.persisted){updateForm();renderResults()}});
 setInterval(()=>{if(scan&&!scan.running&&page==='home'&&!document.hidden)renderResults()},60000);
 restorePattern();updateLanguage();navigate();
