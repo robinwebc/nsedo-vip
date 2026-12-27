@@ -186,7 +186,7 @@ const VipStock=(()=>{
   function decode(feed,now=Date.now()){
     if(feed?.schema!==1||!Number.isSafeInteger(feed.checkedAt)||feed.checkedAt<=0||
       feed.checkedAt>now+60000||!Number.isSafeInteger(feed.checked)||feed.checked<1||
-      !Array.isArray(feed.rows)||feed.rows.length>100)throw Error('invalid stock');
+      !Array.isArray(feed.rows)||feed.rows.length>256)throw Error('invalid stock');
     const rows=new Map();
     for(const r of feed.rows){
       if(!validRow(r,now)||r.at>feed.checkedAt||rows.get(r.n)?.at>=r.at)continue;
@@ -308,7 +308,22 @@ const VipStock=(()=>{
     }
     return {next,offer};
   }
-  return {pattern,validRow,decode,confirm,plan,maxAge,brands,prefixes,expand,focused};
+  // Earlier positives keep their original timestamp until rechecked.
+  // Reserve some checks for discovery even when many numbers are listed.
+  function rotation(previous,seed){
+    const confirmed=new Map(previous?.rows||[]);
+    const queue=brands.flatMap(op=>[...confirmed.values()].filter(r=>r.n.startsWith(op))
+       .sort((a,b)=>a.at-b.at).slice(0,8).map(r=>r.n));
+    const stream=plan(brands,seed,queue);
+    function record(n,response,at){
+      if(confirm(n,response))confirmed.set(n,{n,at});
+      else confirmed.delete(n);
+      stream.offer(n,response);
+    }
+    const rows=now=>[...confirmed.values()].filter(r=>validRow(r,now)).map(r=>({...r,tier:pattern(r.n).tier}));
+    return {next:stream.next,record,rows};
+  }
+  return {pattern,validRow,decode,confirm,plan,rotation,maxAge,brands,prefixes,expand,focused};
 })();
 if(typeof module==='object'&&module.exports)module.exports=VipStock;
 
@@ -334,26 +349,19 @@ async function refresh(){
   const old=await inventory('GET');
   const previous=old?VipStock.decode(JSON.parse(Buffer.from(old.content,'base64').toString())):null;
   const seed=Math.floor(Date.now()/60000);
-  const plan=VipStock.plan(VipStock.brands,seed,previous?[...previous.rows.keys()]:[]);
-  const hits=[];
+  const plan=VipStock.rotation(previous,seed);
   let checked=0,offered=0;
   const signal=new AbortController().signal;
   for(let i=0;i<quota;i++){
     if(i)await wait(2000);
     const n=plan.next();
     const response=await Finder.check(n,signal);
-    if(VipStock.confirm(n,response))hits.push({n,at:Date.now(),tier:VipStock.pattern(n).tier});
+    plan.record(n,response,Date.now());
     checked++;
     offered+=Array.isArray(response.freeMsisdnList)?response.freeMsisdnList.length:0;
-    plan.offer(n,response);
   }
-  // Keep room for each class for each operator when the inventory permits it.
-  const rows=VipStock.brands.flatMap(op=>{
-    const sorted=hits.filter(r=>r.n.startsWith(op)).sort((a,b)=>Finder.rank(b.n).score-Finder.rank(a.n).score);
-    const leads=['vip','gold','premium'].map(t=>sorted.find(r=>r.tier===t)).filter(Boolean);
-    return [...new Set([...leads,...sorted])].slice(0,6);
-  });
-  const feed={schema:1,checkedAt:Date.now(),checked,rows};
+  const checkedAt=Date.now(),rows=plan.rows(checkedAt);
+  const feed={schema:1,checkedAt,checked,rows};
   const saved=await inventory('PUT',{message:'Refresh confirmed prepaid VIP inventory',branch,sha:old?.sha,content:Buffer.from(JSON.stringify(feed)+'\n').toString('base64')});
   const check=await inventory('GET');
   if(!check||check.sha!==saved.content.sha)throw Error('Inventory readback failed');
