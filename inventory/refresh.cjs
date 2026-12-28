@@ -180,6 +180,31 @@ const VipStock=(()=>{
   const maxAge=12*60*60*1000;
   const brands=['018','016'];
   const pattern=Finder.special;
+  // Only the eight subscriber digits participate. The two centre digits
+  // are independent, including a leading zero.
+  const isDouble=n=>typeof n==='string'&&/^018(\d)\1\1\d{2}(\d)\2\2$/.test(n);
+  const priority=['67','79'];
+  const others=Array.from({length:100},(_,i)=>String(i).padStart(2,'0')).filter(p=>!priority.includes(p));
+  const cycle=others.length*200;
+  function doubleAt(cursor){
+    const slot=cursor%4,group=Math.floor(cursor/4);
+    const offset=group*2+slot-2;
+    const ends=slot<2?priority[slot]:others[(offset*37+58)%others.length];
+    const i=slot<2?group:Math.floor(offset/others.length);
+    const middle=String((32+77*i)%100).padStart(2,'0');
+    return '018'+ends[0].repeat(3)+middle+ends[1].repeat(3);
+  }
+  function* doubles(left='',middle='',right=''){
+    if(![left,right].every(v=>/^$|^(\d)\1\1$/.test(v))||!/^\d{0,2}$/.test(middle))return;
+    const seen=new Set();
+    for(let i=0;i<cycle;i++){
+      const n=doubleAt(i);
+      if((!left||n.startsWith('018'+left))&&(!right||n.endsWith(right))&&
+          n.slice(6,8).startsWith(middle)&&!seen.has(n)){
+        seen.add(n);yield n;
+      }
+    }
+  }
   function validRow(r,now=Date.now()){
     return !!(r&&pattern(r.n)&&Number.isSafeInteger(r.at)&&r.at>0&&r.at<=now+60000&&now-r.at<maxAge);
   }
@@ -190,9 +215,13 @@ const VipStock=(()=>{
     const rows=new Map();
     for(const r of feed.rows){
       if(!validRow(r,now)||r.at>feed.checkedAt||rows.get(r.n)?.at>=r.at)continue;
-      rows.set(r.n,{n:r.n,at:r.at});
+      const added=Number.isSafeInteger(r.added)&&r.added>0&&r.added<=r.at?r.added:0;
+      rows.set(r.n,{n:r.n,at:r.at,added});
     }
-    return {rows,checkedAt:feed.checkedAt,checked:feed.checked,partial:feed.partial===true};
+    const cursor=Number.isSafeInteger(feed.cursor)&&feed.cursor>=0&&feed.cursor<cycle?feed.cursor:0;
+    const doubleChecks=Number.isInteger(feed.doubleChecks)&&feed.doubleChecks>=0&&feed.doubleChecks<=feed.checked?feed.doubleChecks:0;
+    const started=Number.isSafeInteger(feed.started)&&feed.started>0&&feed.started<=feed.checkedAt?feed.started:feed.checkedAt;
+    return {rows,checkedAt:feed.checkedAt,checked:feed.checked,partial:feed.partial===true,cursor,doubleChecks,started};
   }
   function confirm(n,payload){
     if(!pattern(n)||typeof payload?.available!=='boolean')throw Error('service');
@@ -311,19 +340,32 @@ const VipStock=(()=>{
   // Earlier positives keep their original timestamp until rechecked.
   // Reserve some checks for discovery even when many numbers are listed.
   function rotation(previous,seed){
-    const confirmed=new Map(previous?.rows||[]);
+    const confirmed=new Map(previous?.rows||[]),seen=new Set();
+    let cursor=previous?.cursor||0,pending=null,doubleChecks=0;
     const queue=brands.flatMap(op=>[...confirmed.values()].filter(r=>r.n.startsWith(op))
        .sort((a,b)=>a.at-b.at).slice(0,8).map(r=>r.n));
     const stream=plan(brands,seed,queue);
+    function next(dedicated=false){
+      let n;
+      if(dedicated){
+        let pos=cursor;
+        do{n=doubleAt(pos);pos=(pos+1)%cycle}while(seen.has(n));
+        pending={n,pos};
+      }else do{n=stream.next()}while(seen.has(n));
+      seen.add(n);return n;
+    }
     function record(n,response,at){
-      if(confirm(n,response))confirmed.set(n,{n,at});
+      if(confirm(n,response))confirmed.set(n,{n,at,added:confirmed.get(n)?.added??at});
       else confirmed.delete(n);
+      if(isDouble(n))doubleChecks++;
+      if(pending?.n===n){cursor=pending.pos;pending=null}
       stream.offer(n,response);
     }
-    const rows=now=>[...confirmed.values()].filter(r=>validRow(r,now)).map(r=>({...r,tier:pattern(r.n).tier}));
-    return {next:stream.next,record,rows};
+    const rows=now=>[...confirmed.values()].filter(r=>validRow(r,now)).sort((a,b)=>b.at-a.at)
+      .slice(0,256).map(r=>({...r,tier:pattern(r.n).tier}));
+    return {next,record,rows,get cursor(){return cursor},get doubleChecks(){return doubleChecks}};
   }
-  return {pattern,validRow,decode,confirm,plan,rotation,maxAge,brands,prefixes,expand,focused};
+  return {pattern,validRow,decode,confirm,plan,rotation,maxAge,brands,prefixes,expand,focused,isDouble,doubleAt,doubles};
 })();
 if(typeof module==='object'&&module.exports)module.exports=VipStock;
 
@@ -356,12 +398,14 @@ async function refresh(){
     console.log('Recent complete inventory found. No checks needed.');return;
   }
   const plan=VipStock.rotation(previous,seed);
-  let checked=0,offered=0,checkedAt=0;
+  let checked=0,offered=0,checkedAt=0,lastRequest=0;
   const signal=new AbortController().signal;
   for(let i=0;i<quota&&Date.now()-start<255000;i++){
-    if(i)await wait(2000);
-    const n=plan.next();
+    if(i)await wait(Math.max(0,2000-(Date.now()-lastRequest)));
+    // One in four checks advances the persisted Robi double-triple scan.
+    const n=plan.next(i%4===0);
     try{
+      lastRequest=Date.now();
       const response=await Finder.check(n,signal),at=Date.now();
       plan.record(n,response,at);
       checkedAt=at;
@@ -375,10 +419,11 @@ async function refresh(){
   if(!checked)throw Error('No checks completed');
   const rows=plan.rows(checkedAt),partial=checked<quota;
   if(partial)console.warn('::warning::Partial inventory. Publishing completed checks only.');
-  const feed={schema:1,checkedAt,checked,partial,rows};
+  const feed={schema:1,started:start,checkedAt,checked,doubleChecks:plan.doubleChecks,cursor:plan.cursor,partial,rows};
   const saved=await inventory('PUT',{message:'Refresh confirmed prepaid VIP inventory',branch,sha:old?.sha,content:Buffer.from(JSON.stringify(feed)+'\n').toString('base64')});
   const check=await inventory('GET');
   if(!check||check.sha!==saved.content.sha)throw Error('Inventory readback failed');
   console.log('Inventory verified.',{checked,offered,displayed:rows.length,partial});
+  console.log('Double-triple checks:',plan.doubleChecks,'Saved:',rows.filter(r=>VipStock.isDouble(r.n)).length,'New across all categories:',rows.filter(r=>r.added>=start).length);
 }
 refresh().catch(err=>{console.error('Could not verify the inventory update.',err.message);process.exitCode=1});
