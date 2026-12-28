@@ -615,6 +615,7 @@ nav a[data-page=vip] [data-i=crown]{color:var(--gold)}
 #vipStatus{margin-top:16px;color:var(--sub);font-size:.97rem}
 #vipStatus.error,#vipPreview.invalid{color:var(--red)}
 #vipStatus.working{color:var(--purple)}
+#vipStatus.cooldown{padding:12px 15px;border:1px solid color-mix(in srgb,var(--purple) 35%,var(--stroke));background:var(--aura);color:var(--ink);border-radius:12px;font-variant-numeric:tabular-nums;line-height:1.6}
 #vipStatus.working::before{content:'';vertical-align:middle;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;background:var(--purple);box-shadow:0 0 0 5px var(--aura)}
 .vip-view #matches{margin-top:24px}
 .vip-view #resultTitle .count{color:var(--grade);background:color-mix(in srgb,var(--grade) 10%,transparent)}
@@ -1292,9 +1293,21 @@ const Finder = (() => {
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({msisdn:'88'+n,brand:operator(n),simCategory:'PREPAID'})
       });
-      if (res.status === 429) throw Error('busy');
-      if (!res.ok) throw Error('service');
+      if (!res.ok) {
+        const err=Error(res.status===429?'busy':'service');
+        err.temporary=[408,502,503,504].includes(res.status);
+        const header=res.headers?.get?.('Retry-After')?.trim();
+        if(header){
+          const until=/^\d+$/.test(header)?Date.now()+Number(header)*1000:Date.parse(header);
+          if(Number.isSafeInteger(until)&&until>Date.now())err.retryAt=until;
+        }
+        throw err;
+      }
       return await res.json();
+    } catch(error) {
+      if(signal.aborted)throw Error('stopped');
+      if(error.name==='AbortError'||error.name==='TypeError')error.temporary=true;
+      throw error;
     } finally {
       clearTimeout(timeout);
       signal.removeEventListener('abort',abort);
@@ -1412,6 +1425,61 @@ const Finder = (() => {
   return {local,clean,valid,operator,parse,matches,extract,check,tags,special,rank,plan};
 })();
 if(typeof module==='object' && module.exports) module.exports=Finder;
+// The first request after an operator limit is for the same candidate.
+// Only pacing information is shared between tabs. No numbers are sent here.
+function createOperatorAccess({check,sleep,clock=()=>Date.now(),read=()=>null,save=()=>{},
+  lock=(_,fn)=>fn(),hidden=()=>false}){
+  let local={until:0};
+  const stopped=()=>{throw Error('stopped')};
+  function current(){
+    const other=read();
+    return Number.isSafeInteger(other?.until)&&other.until>local.until?other:local;
+  }
+  function hold(ms,reason=''){
+    local={until:clock()+ms,reason};
+    save(local);
+  }
+  async function lookup(n,signal,notify=()=>{}){
+    let failures=0,waiting=false;
+    for(;;){
+      if(signal.aborted)stopped();
+      const gate=current(),left=gate.until-clock();
+      if(left>0||hidden()){
+        if(gate.reason||hidden()){
+          waiting=true;
+          notify({until:gate.until,reason:hidden()?'background':gate.reason});
+        }
+        await sleep(left>0?Math.min(left,1000):1000,signal);
+        continue;
+      }
+      if(waiting){notify(null);waiting=false}
+      const result=await lock(signal,async()=>{
+        if(signal.aborted)stopped();
+        if(current().until>clock()||hidden())return null;
+        hold(3000);
+        try{
+          return {data:await check(n,signal)};
+        }catch(error){
+          if(signal.aborted)stopped();
+          const busy=error.message==='busy';
+          if(!busy&&!error.temporary)throw error;
+          const fallback=(busy?60000:10000)*2**failures;
+          const pause=Math.max(fallback,(error.retryAt||0)-clock());
+          hold(pause,busy?'operatorWait':'networkWait');
+          // Do not keep polling a busy service or start long-lived timers.
+          if(++failures>2||pause>15*60000){
+            error.resumeAt=current().until;
+            throw error;
+          }
+          return null;
+        }
+      });
+      if(result)return result.data;
+    }
+  }
+  return {lookup};
+}
+if(typeof module==='object'&&module.exports)module.exports=createOperatorAccess;
 // This code runs in the site and the scheduled inventory job. It never
 // considers the network prefix when deciding whether a number is special.
 const VipStock=(()=>{
@@ -1789,6 +1857,11 @@ const Series = (() => {
 if(typeof module==='object'&&module.exports)module.exports=Series;
 
 const labels = {
+ waitingOperator:['পরবর্তী যাচাইয়ের অপেক্ষায়','Waiting for the next check'],
+ operatorWait:['অপারেটরের অনুরোধসীমা পূর্ণ হয়েছে। নিজে থেকে আবার শুরু হবে','Operator limit reached. Automatically resuming in'],
+ networkWait:['সাময়িক সংযোগ সমস্যা। আবার চেষ্টা হবে','Connection interrupted. Retrying in'],
+ cooldownPause:['সার্চ আপাতত থেমেছে। আবার চেষ্টা করতে পারবেন','Search paused. Retry after'],
+ savedStep:['যেখান থেকে চালিয়ে যাবেন','Resume from'],
  goal:['লক্ষ্য','Stop after'],until:['∞ সীমাহীন','∞ Unlimited'],unit:['টি মিল',' matches'],custom:['নিজে লিখুন','Custom'],goalTitle:['কতটি নম্বর পেলে থামবে?','How many matches?'],apply:['ঠিক আছে','Apply'],positive:['১ বা তার বেশি একটি পূর্ণসংখ্যা দিন।','Enter a positive whole number.'],
  reached:['লক্ষ্য পূর্ণ হয়েছে','Target reached'],watch:['খালি হওয়া পর্যন্ত দেখুন','Keep checking until available'],checkLater:['খালি নেই। ৫ মিনিট পর আবার যাচাই হবে।','Unavailable. Checking again in 5 minutes.'],repeatAt:['পরের যাচাই','Next check'],exhausted:['সব কম্বিনেশন যাচাই হয়েছে','All combinations checked'],tooMany:['এই শর্তে এতগুলো আলাদা নম্বর সম্ভব নয়। লক্ষ্য কমান।','This pattern cannot produce that many distinct numbers. Lower your target.'],
  watchList:['সব নম্বর খালি হওয়া পর্যন্ত ৫ মিনিট পরপর যাচাই করুন','Recheck every 5 minutes until all are available'],found:['মিলেছে','matched'],resetGoal:['লক্ষ্য ঠিক করুন','Set a target'],
@@ -1938,6 +2011,18 @@ function options(node,keys){
 let perGroup=false,activeGroup='',groupsOpen=true;
 let goal=0, mode='mask', same=false, maskGoal=0, compiled=null, draftKey='', draftError=null;
 const retryDelay=5*60*1000;
+const paceKey='nsedo.operator.v1';
+const operatorAccess=createOperatorAccess({
+  check:Finder.check,sleep:delay,hidden:()=>document.hidden,
+  read:()=>read(paceKey,null),
+  save:state=>{try{localStorage.setItem(paceKey,JSON.stringify(state))}catch{}},
+  lock:(signal,fn)=>navigator.locks?.request?navigator.locks.request(paceKey,{signal},fn):fn()
+});
+function waitLabel(gate){
+  if(gate.reason==='background')return t('background');
+  const seconds=Math.max(1,Math.ceil((gate.until-Date.now())/1000));
+  return t(gate.reason==='operatorWait'?'operatorWait':'networkWait')+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+}
 function goalPicker(){
   const counts=[...new Set([0,1,5,10,20,50,100,goal])].sort((a,b)=>a-b);
   $('#goal').replaceChildren(...counts.map(n=>new Option(!n?t('until'):n===1&&!isBn()?'1 match':n+t('unit'),String(n))),new Option(t('custom'),'custom'));
@@ -2091,7 +2176,7 @@ function delay(ms,signal){
 async function runSearch(){
   const s=scan;
   if(!s||s.running||s.met||s.next.done||checkGoal(s))return;
-  s.running=true;s.paused=false;s.error='';
+  s.running=true;s.paused=false;s.error='';s.waiting=null;s.resumeAt=0;
   s.controller=new AbortController();
   const signal=s.controller.signal;s.restored=false;
   updateForm();renderResults();
@@ -2120,7 +2205,12 @@ async function runSearch(){
     }
     const n=s.next.value, q=s.rules.find(rule=>n.startsWith(rule.op)),begin=Date.now();
     try{
-      const json=await Finder.check(n,signal);
+      const json=await operatorAccess.lookup(n,signal,gate=>{
+        if(signal.aborted||s!==scan)return;
+        s.waiting=gate;
+        if(gate)$('#state').textContent=waitLabel(gate);
+        else renderResults();
+      });
       if(signal.aborted||s!==scan)return;
       if((s.pattern||s.list||s.exact)&&typeof json?.available!=='boolean')throw Error('service');
       const numbers=Finder.extract(json,n,q,!!s.list||!!s.pattern&&!s.pattern.prefixOnly);
@@ -2133,7 +2223,7 @@ async function runSearch(){
       }
       s.queue?.commit(n,Number(s.items.has(n))-Number(existed));
       s.done++;s.step=(s.step||0)+1;
-      const sample=Math.max(1100,at-begin);
+      const sample=Math.max(3000,at-begin);
       s.pace=s.pace?0.8*s.pace+0.2*sample:sample;s.lastAt=at;
       if(checkGoal(s))return;
       s.next=s.source.next();
@@ -2145,6 +2235,7 @@ async function runSearch(){
       s.persist?.();renderResults();
     }catch(e){
       if(signal.aborted||s!==scan)return;
+      s.waiting=null;s.resumeAt=e.resumeAt||0;
       s.error=e.message==='busy'?'busy':'service';break;
     }
     // Sequential requests respect operator backpressure. A pause does not
@@ -2220,6 +2311,8 @@ function renderResults(){
     let message=s.error?t(s.error):s.running?(document.hidden?t('background'):t('auto')+'…'):s.paused?t('paused'):t('done');
     if(!s.running&&s.next.done&&!s.met&&s.exact&&!any)message=t('noFound');
     if(s.running&&s.retryAt)message=(s.exact?t('noFound')+' ':'')+t('repeatAt')+' '+when(s.retryAt);
+    if(s.running&&s.waiting)message=waitLabel(s.waiting);
+    if(s.error&&s.resumeAt>Date.now())message=t('cooldownPause')+' '+when(s.resumeAt)+' BD';
     if(s.met)message=t('reached');
     if(s.restored&&!s.running)message=t('restored');
     if(bounded)drawCoverage(s);
@@ -2635,6 +2728,7 @@ const stockKey='nsedo.vip-device.v1',feedKey='nsedo.vip-stock.v1';
 const dataURL='https://raw.githubusercontent.com/robinwebc/nsedo-vip/vip-inventory/stock.json';
 const apiURL='https://api.github.com/repos/robinwebc/nsedo-vip/contents/stock.json?ref=vip-inventory';
 const delayedAfter=90*60000,localAge=5*60000,sessionChecks=new Map();
+const doubleKey='nsedo.double-progress.v1';
 const stock={grade:'vip',op:'both',local:new Map(),cloud:new Map(),received:0,checkedAt:0,
   loading:false,offline:false,run:null,resume:null,message:'',warning:false,partial:false,
   checked:0,doubleChecks:0,started:0};
@@ -2840,16 +2934,18 @@ function renderStockStatus(){
   const run=stock.run,el=$('#vipStatus');
   let txt=stock.message,warning=stock.warning;
   if(run){
-    txt=(document.hidden?t('background'):t('vipChecking'))+' · '+comma(run.checked)+(run.total?' / '+comma(run.total):'')+' · '+t('vipHit')+' '+run.found+(run.reused?' · '+t('reused')+' '+run.reused:'');
-  }else if(!txt&&stock.offline){txt=t('vipOffline');warning=true}
+    txt=(document.hidden?t('background'):run.waiting?waitLabel(run.waiting):t('vipChecking'))+' · '+comma(run.checked)+(run.total?' / '+comma(run.total):'')+' · '+t('vipHit')+' '+run.found+(run.reused?' · '+t('reused')+' '+run.reused:'');
+  }else if(!txt&&stock.resume?.checked){txt=t('savedStep')+' '+comma(stock.resume.checked)+(stock.resume.total?' / '+comma(stock.resume.total):'')}
+  else if(!txt&&stock.offline){txt=t('vipOffline');warning=true}
   el.hidden=!txt;el.textContent=txt;
-  el.className=run?'working':warning?'error':'';
+  el.className=run?.waiting?'cooldown':run?'working':warning?'error':'';
 }
 function drawStock(){
-  const heads=stockHeads(),all=visibleStock(),rows=vipRows(all,heads);
   const run=stock.run,grade=stock.grade;
   document.body.dataset.grade=grade;
   const pair=grade==='double';
+  if(pair&&!run&&!stock.resume)restoreDouble();
+  const heads=stockHeads(),all=visibleStock(),rows=vipRows(all,heads);
   $('#vipBoard').setAttribute('aria-labelledby',pair?'pairTitle':'vipTitle');
   $('#pairHero').hidden=$('#pairForm').hidden=!pair;
   $('#classicHero').hidden=$('#vipForm').hidden=pair;
@@ -2889,7 +2985,7 @@ function drawStock(){
   $('#showMore').hidden=rows.length<=limit;
   const loading=stock.loading&&!rows.length;
   $('#cards').innerHTML=rows.length?rows.slice(0,limit).map(vipCard).join(''):
-    run?empty('radio','vipChecking'):loading?empty('clock','vipQueued'):
+    run?empty(run.waiting?'clock':'radio',run.waiting?'waitingOperator':'vipChecking'):loading?empty('clock','vipQueued'):
     pair?empty('layers',doubleInput().count===10000?'doubleNone':'doubleFiltered','doubleHelp'):
     empty(grade==='premium'?'gem':grade==='gold'?'gold':'crown','vipEmpty','vipEmptyText');
   renderStockStatus();
@@ -2897,8 +2993,8 @@ function drawStock(){
 function stopVip(){
   const r=stock.run;
   if(!r)return;
-  r.control.abort();stock.run=null;
-  if(!r.batch)stock.resume=r;
+  r.control.abort();stock.run=null;r.waiting=null;
+  stock.resume=r;storeDouble(r);
   stock.message=t('paused')+' · '+t('vipCount')+' '+r.checked;
   if(page==='vip')drawStock();
 }
@@ -2923,7 +3019,36 @@ function makeStockRun(numbers){
   const {left,mid,right,count}=doubleInput();
   const pair=stock.grade==='double';
   const source=numbers?numbers.values():pair?VipStock.doubles(left,mid,right):VipStock.focused(stockHeads(),stock.grade,Date.now()%100000000);
-  return {source,checked:0,reused:0,found:0,batch:!!numbers,total:numbers?.length||(pair?count:0),next:source.next(),grade:stock.grade};
+  return {source,checked:0,reused:0,found:0,batch:!!numbers,total:numbers?.length||(pair?count:0),next:source.next(),grade:stock.grade,
+    filters:pair&&!numbers?[left,mid,right]:null};
+}
+function storeDouble(run){
+  if(!run.filters||run.total<=1||!run.checked)return;
+  try{
+    if(run.next.done){localStorage.removeItem(doubleKey);return}
+    const {checked,found,reused,filters}=run;
+    localStorage.setItem(doubleKey,JSON.stringify({at:Date.now(),checked,found,reused,filters}));
+  }catch{}
+}
+let presetOnOpen=true;
+function restoreDouble(){
+  const p=read(doubleKey,null),initial=presetOnOpen;
+  presetOnOpen=false;
+  if(!p||!Number.isSafeInteger(p.at)||p.at>Date.now()||Date.now()-p.at>=VipStock.maxAge||
+    !Array.isArray(p.filters)||p.filters.length!==3||!p.filters.every(f=>typeof f==='string'))return;
+  const [l,m,r]=p.filters;
+  if(![l,r].every(f=>/^$|^(\d)\1\1$/.test(f))||!/^\d{0,2}$/.test(m))return;
+  const size=(l?1:10)*(r?1:10)*10**(2-m.length);
+  if(!Number.isInteger(p.checked)||p.checked<=0||p.checked>=size||
+      ![p.found,p.reused].every(i=>Number.isInteger(i)&&i>=0&&i<=p.checked))return;
+  if(initial){
+    renderDouble(null,null);$('#pairLeft').value=l;$('#pairMid').value=m;$('#pairRight').value=r;
+  }
+  const {left,mid,right}=doubleInput();
+  if(left!==l||mid!==m||right!==r)return;
+  const run=makeStockRun();
+  for(let step=0;step<p.checked&&!run.next.done;step++)run.next=run.source.next();
+  if(!run.next.done)stock.resume={...run,checked:p.checked,found:p.found,reused:p.reused};
 }
 function reuseCheck(n){
   const item=stock.cloud.get(n);
@@ -2936,7 +3061,7 @@ async function checkVip(numbers=null){
   const r=(!numbers&&stock.resume?.grade===stock.grade)?stock.resume:makeStockRun(numbers);
   stock.resume=null;stock.warning=false;stock.message='';
   if(r.next.done){stock.message=t('vipWrong');drawStock();return}
-  stock.run=r;r.control=new AbortController();
+  stock.run=r;r.waiting=null;r.control=new AbortController();
   const signal=r.control.signal;
   drawStock();
   while(!r.next.done&&!signal.aborted){
@@ -2945,21 +3070,28 @@ async function checkVip(numbers=null){
     const cached=!r.batch&&r.total>1&&r.grade==='double'&&reuseCheck(n);
     if(cached){
       r.checked++;r.reused++;if(cached.free)r.found++;
-      r.next=r.source.next();renderStockStatus();continue;
+      r.next=r.source.next();storeDouble(r);renderStockStatus();continue;
     }
     const began=Date.now();
     try{
-      const result=await Finder.check(n,signal);
+      const result=await operatorAccess.lookup(n,signal,gate=>{
+        if(signal.aborted||stock.run!==r)return;
+        const changed=!!gate!==!!r.waiting;
+        r.waiting=gate;
+        if(changed)drawStock();else renderStockStatus();
+      });
       if(signal.aborted||stock.run!==r)return;
       const free=VipStock.confirm(n,result),at=Date.now();
       const visible=stock.local.has(n)||stock.cloud.has(n);
       rememberVip(n,result,at);
       r.checked++;if(free)r.found++;
-      r.source.offer?.(result);r.next=r.source.next();
+      r.source.offer?.(result);r.next=r.source.next();storeDouble(r);
       if(free||visible)drawStock();else renderStockStatus();
     }catch(e){
       if(signal.aborted||stock.run!==r)return;
-      stock.message=t(e.message==='busy'?'busy':'service');stock.warning=true;break;
+      r.waiting=null;
+      stock.message=e.resumeAt>Date.now()?t('cooldownPause')+' '+when(e.resumeAt)+' BD':t(e.message==='busy'?'busy':'service');
+      stock.warning=true;break;
     }
     if(!r.next.done)await delay(Math.max(0,1100-(Date.now()-began)),signal);
   }
@@ -2968,7 +3100,7 @@ async function checkVip(numbers=null){
   if(!stock.warning){
     stock.message=r.total===1?(r.found?t('vipConfirm'):t('vipFalse')):
       t('vipEnd')+' · '+t('vipCount')+' '+comma(r.checked)+' · '+t('vipHit')+' '+r.found+(r.reused?' · '+t('reused')+' '+r.reused:'');
-  }else if(!r.batch)stock.resume=r;
+  }else stock.resume=r;
   drawStock();
 }
 $('#pairForm').onsubmit=$('#vipForm').onsubmit=e=>{e.preventDefault();if(stock.run)stopVip();else checkVip()};
@@ -3005,7 +3137,7 @@ function renderPage(){
   renderResults();
 }
 function navigate(){
-  const hash=location.hash;
+  const hash=location.hash||(/^\/Sim(?:\/(?:index\.html)?)?$/.test(location.pathname)?'#/auto':'#/');
   const grade=hash==='#/auto'?'double':hash.slice(2);
   const inStock=hash.startsWith('#/')&&(grades.includes(grade)||grade==='double');
   stopVip();
