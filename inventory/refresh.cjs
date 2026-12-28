@@ -53,9 +53,21 @@ const Finder = (() => {
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({msisdn:'88'+n,brand:operator(n),simCategory:'PREPAID'})
       });
-      if (res.status === 429) throw Error('busy');
-      if (!res.ok) throw Error('service');
+      if (!res.ok) {
+        const err=Error(res.status===429?'busy':'service');
+        err.temporary=[408,502,503,504].includes(res.status);
+        const header=res.headers?.get?.('Retry-After')?.trim();
+        if(header){
+          const until=/^\d+$/.test(header)?Date.now()+Number(header)*1000:Date.parse(header);
+          if(Number.isSafeInteger(until)&&until>Date.now())err.retryAt=until;
+        }
+        throw err;
+      }
       return await res.json();
+    } catch(error) {
+      if(signal.aborted)throw Error('stopped');
+      if(error.name==='AbortError'||error.name==='TypeError')error.temporary=true;
+      throw error;
     } finally {
       clearTimeout(timeout);
       signal.removeEventListener('abort',abort);
@@ -343,7 +355,7 @@ const VipStock=(()=>{
     const confirmed=new Map(previous?.rows||[]),seen=new Set();
     let cursor=previous?.cursor||0,pending=null,doubleChecks=0;
     const queue=brands.flatMap(op=>[...confirmed.values()].filter(r=>r.n.startsWith(op))
-       .sort((a,b)=>a.at-b.at).slice(0,8).map(r=>r.n));
+       .sort((a,b)=>a.at-b.at).slice(0,6).map(r=>r.n));
     const stream=plan(brands,seed,queue);
     function next(dedicated=false){
       let n;
@@ -374,7 +386,7 @@ if(typeof module==='object'&&module.exports)module.exports=VipStock;
 const branch='vip-inventory';
 const repo='robinwebc/nsedo-vip';
 const api='https://api.github.com/repos/'+repo+'/contents/stock.json';
-const quota=32;
+const quota=24;
 const freshFor=50*60*1000;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function inventory(method,body){
@@ -390,20 +402,24 @@ async function inventory(method,body){
 async function refresh(){
   if(process.env.GITHUB_REPOSITORY!==repo||!process.env.GH_TOKEN)throw Error('Incorrect runner context');
   const old=await inventory('GET');
-  const previous=old?VipStock.decode(JSON.parse(Buffer.from(old.content,'base64').toString())):null;
+  const last=old?JSON.parse(Buffer.from(old.content,'base64').toString()):null;
+  const previous=last?VipStock.decode(last):null;
   const start=Date.now(),seed=Math.floor(start/60000);
+  if(Number.isSafeInteger(last?.resumeAt)&&last.resumeAt>start){
+    console.log('Waiting for the operator retry window. No requests sent.');return;
+  }
   // Allow the next scheduled tick to cover a missed run without duplicating
   // checks when two delayed ticks arrive close together.
   if(process.env.GITHUB_EVENT_NAME==='schedule'&&previous&&!previous.partial&&start-previous.checkedAt<freshFor){
     console.log('Recent complete inventory found. No checks needed.');return;
   }
   const plan=VipStock.rotation(previous,seed);
-  let checked=0,offered=0,checkedAt=0,lastRequest=0;
+  let checked=0,offered=0,checkedAt=0,lastRequest=0,resumeAt=0;
   const signal=new AbortController().signal;
   for(let i=0;i<quota&&Date.now()-start<255000;i++){
-    if(i)await wait(Math.max(0,2000-(Date.now()-lastRequest)));
-    // One in four checks advances the persisted Robi double-triple scan.
-    const n=plan.next(i%4===0);
+    if(i)await wait(Math.max(0,3500-(Date.now()-lastRequest)));
+    // Preserve eight new double triples per full cycle at a gentler pace.
+    const n=plan.next(i%3===0);
     try{
       lastRequest=Date.now();
       const response=await Finder.check(n,signal),at=Date.now();
@@ -412,6 +428,13 @@ async function refresh(){
       checked++;
       offered+=Array.isArray(response.freeMsisdnList)?response.freeMsisdnList.length:0;
     }catch(err){
+      const cause=err.message==='busy'?'operator rate limit':err.temporary?'temporary connection or service issue':'unconfirmed response';
+      console.warn('::warning::Stopped at check '+(i+1)+' because of '+cause);
+      if(Number.isSafeInteger(err.retryAt)&&err.retryAt>Date.now())resumeAt=err.retryAt;
+      if(!checked&&previous&&resumeAt){
+        await inventory('PUT',{message:'Respect operator retry window',branch,sha:old.sha,content:Buffer.from(JSON.stringify({...last,resumeAt})+'\n').toString('base64')});
+        return;
+      }
       if(!checked)throw err;
       break;
     }
@@ -420,6 +443,7 @@ async function refresh(){
   const rows=plan.rows(checkedAt),partial=checked<quota;
   if(partial)console.warn('::warning::Partial inventory. Publishing completed checks only.');
   const feed={schema:1,started:start,checkedAt,checked,doubleChecks:plan.doubleChecks,cursor:plan.cursor,partial,rows};
+  if(resumeAt)feed.resumeAt=resumeAt;
   const saved=await inventory('PUT',{message:'Refresh confirmed prepaid VIP inventory',branch,sha:old?.sha,content:Buffer.from(JSON.stringify(feed)+'\n').toString('base64')});
   const check=await inventory('GET');
   if(!check||check.sha!==saved.content.sha)throw Error('Inventory readback failed');
