@@ -192,7 +192,7 @@ const VipStock=(()=>{
       if(!validRow(r,now)||r.at>feed.checkedAt||rows.get(r.n)?.at>=r.at)continue;
       rows.set(r.n,{n:r.n,at:r.at});
     }
-    return {rows,checkedAt:feed.checkedAt,checked:feed.checked};
+    return {rows,checkedAt:feed.checkedAt,checked:feed.checked,partial:feed.partial===true};
   }
   function confirm(n,payload){
     if(!pattern(n)||typeof payload?.available!=='boolean')throw Error('service');
@@ -333,6 +333,7 @@ const branch='vip-inventory';
 const repo='robinwebc/nsedo-vip';
 const api='https://api.github.com/repos/'+repo+'/contents/stock.json';
 const quota=32;
+const freshFor=50*60*1000;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function inventory(method,body){
   const res=await fetch(api+(method==='GET'?'?ref='+branch:''),{
@@ -348,23 +349,36 @@ async function refresh(){
   if(process.env.GITHUB_REPOSITORY!==repo||!process.env.GH_TOKEN)throw Error('Incorrect runner context');
   const old=await inventory('GET');
   const previous=old?VipStock.decode(JSON.parse(Buffer.from(old.content,'base64').toString())):null;
-  const seed=Math.floor(Date.now()/60000);
+  const start=Date.now(),seed=Math.floor(start/60000);
+  // Allow the next scheduled tick to cover a missed run without duplicating
+  // checks when two delayed ticks arrive close together.
+  if(process.env.GITHUB_EVENT_NAME==='schedule'&&previous&&!previous.partial&&start-previous.checkedAt<freshFor){
+    console.log('Recent complete inventory found. No checks needed.');return;
+  }
   const plan=VipStock.rotation(previous,seed);
-  let checked=0,offered=0;
+  let checked=0,offered=0,checkedAt=0;
   const signal=new AbortController().signal;
-  for(let i=0;i<quota;i++){
+  for(let i=0;i<quota&&Date.now()-start<255000;i++){
     if(i)await wait(2000);
     const n=plan.next();
-    const response=await Finder.check(n,signal);
-    plan.record(n,response,Date.now());
-    checked++;
-    offered+=Array.isArray(response.freeMsisdnList)?response.freeMsisdnList.length:0;
+    try{
+      const response=await Finder.check(n,signal),at=Date.now();
+      plan.record(n,response,at);
+      checkedAt=at;
+      checked++;
+      offered+=Array.isArray(response.freeMsisdnList)?response.freeMsisdnList.length:0;
+    }catch(err){
+      if(!checked)throw err;
+      break;
+    }
   }
-  const checkedAt=Date.now(),rows=plan.rows(checkedAt);
-  const feed={schema:1,checkedAt,checked,rows};
+  if(!checked)throw Error('No checks completed');
+  const rows=plan.rows(checkedAt),partial=checked<quota;
+  if(partial)console.warn('::warning::Partial inventory. Publishing completed checks only.');
+  const feed={schema:1,checkedAt,checked,partial,rows};
   const saved=await inventory('PUT',{message:'Refresh confirmed prepaid VIP inventory',branch,sha:old?.sha,content:Buffer.from(JSON.stringify(feed)+'\n').toString('base64')});
   const check=await inventory('GET');
   if(!check||check.sha!==saved.content.sha)throw Error('Inventory readback failed');
-  console.log('Inventory verified.',{checked,offered,displayed:rows.length});
+  console.log('Inventory verified.',{checked,offered,displayed:rows.length,partial});
 }
-refresh().catch(err=>{console.error('Refresh ended early. Previous snapshot retained.',err.message);process.exitCode=1});
+refresh().catch(err=>{console.error('Could not verify the inventory update.',err.message);process.exitCode=1});
