@@ -873,6 +873,34 @@ nav a[data-page=vip] [data-i=crown]{color:var(--gold)}
  .vip-view .actions #export{font-size:.81rem;padding:0 9px}
 }
 @media(max-width:740px){#vipCategories a>[data-i]{display:none}}
+.pair-actions,.vip-commands{display:flex;align-items:center;gap:10px}
+.pair-picks{grid-template-columns:.75fr repeat(3,1fr) minmax(348px,2fr);gap:12px}
+.pair-actions button,.vip-commands button{white-space:nowrap;flex:1;min-width:0}
+.pair-actions #pairGo,.vip-commands #vipMore{padding:0 9px;min-width:0;gap:6px;font-size:1rem}
+#savedPairs,#savedVip{height:52px;color:var(--purple);background:var(--aura);border:1px solid color-mix(in srgb,var(--purple) 38%,var(--stroke));padding:0 10px;gap:7px;font-size:.97rem}
+#savedPairs b,#savedVip b{font-size:.8rem;border-radius:6px;background:var(--surface);padding:1px 6px}
+#savedPairs:hover,#savedVip:hover{border-color:var(--focus)}
+#matches:focus{outline:none}
+.vip-query,#vipDigits{min-width:0}
+@media(min-width:1025px){.vip-commands{width:348px}}
+@media(max-width:1024px){
+ .pair-picks{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .pair-actions,.vip-commands{grid-column:1/-1;gap:8px}
+ .vip-controls{grid-template-columns:auto minmax(0,1fr)}
+ .vip-query{grid-column:auto}
+}
+@media(max-width:660px){
+ .vip-controls{grid-template-columns:minmax(0,1fr)}
+ .vip-query{grid-column:1/-1}
+ .pair-picks{gap:10px 7px}
+ #savedPairs,#savedVip,.pair-actions #pairGo,.vip-commands #vipMore{height:46px;font-size:.94rem;gap:6px;padding:0 6px}
+ .pair-actions button .i,.vip-commands button .i{width:17px}
+}
+@media(max-width:400px){
+ #savedPairs>[data-i],#savedVip>[data-i]{display:none}
+ #savedPairs,#savedVip,.pair-actions #pairGo,.vip-commands #vipMore{font-size:.88rem;gap:4px}
+}
+@media(max-width:350px){.pair-actions #pairGo .i,.vip-commands #vipMore .i{display:none}}
 </style>
 </head>
 <body>
@@ -1157,7 +1185,10 @@ nav a[data-page=vip] [data-i=crown]{color:var(--gold)}
         <label><span data-t="pickStart"></span><span class="picker"><select id="pairLeft"></select><i data-i="down"></i></span></label>
         <label><span data-t="pickMiddle"></span><input id="pairMid" type="text" inputmode="numeric" maxlength="2" placeholder="XX" autocomplete="off"></label>
         <label><span data-t="pickEnd"></span><span class="picker"><select id="pairRight"></select><i data-i="down"></i></span></label>
-        <button type="submit" class="primary" id="pairGo"></button>
+        <div class="pair-actions">
+          <button type="button" class="secondary" id="savedPairs" aria-controls="matches"><i data-i="list"></i><span data-t="openCollected"></span><b id="matchedPairs">0</b></button>
+          <button type="submit" class="primary" id="pairGo"></button>
+        </div>
       </div>
       <div class="pair-options">
         <button type="button" data-triples="67" dir="ltr">666 XX 777</button>
@@ -1173,6 +1204,7 @@ nav a[data-page=vip] [data-i=crown]{color:var(--gold)}
       </div>
       <label class="vip-query"><i data-i="search"></i><input id="vipDigits" type="tel" inputmode="numeric" maxlength="24" dir="ltr" autocomplete="off" aria-describedby="vipPreview"></label>
       <div class="vip-commands">
+        <button type="button" class="secondary" id="savedVip" aria-controls="matches"><i data-i="list"></i><span data-t="openCollected"></span><b id="matchedVip">0</b></button>
         <button id="vipMore" type="submit" class="primary"></button>
       </div>
       <div id="vipPreview" aria-live="polite"></div>
@@ -1184,7 +1216,7 @@ nav a[data-page=vip] [data-i=crown]{color:var(--gold)}
     <h1 id="viewTitle"></h1><p id="viewText"></p>
   </section>
   <section id="bookmarks" hidden></section>
-  <section id="matches" hidden>
+  <section id="matches" tabindex="-1" hidden>
     <div class="row results-head">
       <h2 id="resultTitle"></h2>
       <div class="row actions">
@@ -1649,7 +1681,7 @@ const VipStock=(()=>{
     const confirmed=new Map(previous?.rows||[]),seen=new Set();
     let cursor=previous?.cursor||0,pending=null,doubleChecks=0;
     const queue=brands.flatMap(op=>[...confirmed.values()].filter(r=>r.n.startsWith(op))
-       .sort((a,b)=>a.at-b.at).slice(0,8).map(r=>r.n));
+       .sort((a,b)=>a.at-b.at).slice(0,6).map(r=>r.n));
     const stream=plan(brands,seed,queue);
     function next(dedicated=false){
       let n;
@@ -1947,7 +1979,10 @@ Object.assign(labels,{
   checkedTotal:['মোট যাচাই','Checked'],checkedPairs:['ডাবল ট্রিপল যাচাই','Double triples checked'],newTotal:['মোট নতুন','New in all lists'],
   autoNote:['সাইট বন্ধ থাকলেও সার্ভার খালি নম্বর খুঁজে তালিকায় রাখে।','The server collects available numbers even when this site is closed.'],
   autoRefresh:['সর্বশেষ তালিকা আনুন','Refresh saved results'],stockDelayed:['আপডেটে দেরি হচ্ছে','Update delayed'],stockPartial:['আংশিক যাচাই','Partial check'],
-  quickDouble:['প্যাটার্ন ধরে খুঁজুন','Search by pattern'],anyPair:['সব দেখুন','Show all'],pairAction:['এখন খুঁজুন','Search now'],
+  quickDouble:['প্যাটার্ন ধরে খুঁজুন','Search by pattern'],anyPair:['সব দেখুন','Show all'],pairAction:['লাইভ খুঁজুন','Live search'],
+  openCollected:['জমা ফল','View results'],localMatches:['আগের যাচাই থেকে পাওয়া মিল','Matches from previous checks'],
+  noLocalMatches:['জমা তালিকায় এই প্যাটার্নের মিল নেই।','No saved matches for this pattern.'],
+  filterTip:['জমা ফল দেখতে অপারেটরের জন্য অপেক্ষা করতে হবে না।','View results shows the last matches without a live request.'],
   pickStart:['প্রথম ৩','First 3'],pickMiddle:['মাঝের ২','Middle 2'],pickEnd:['শেষ ৩','Last 3'],
   anyDigit:['সব','Any'],newMatch:['নতুন','New'],doubleList:['আলাদা রাখা নম্বর','Collected numbers'],
   doubleNone:['এখনো খালি ডাবল ট্রিপল মেলেনি','No available double triples yet'],
@@ -2926,15 +2961,30 @@ function drawCollector(){
 }
 $('#syncFeed').onclick=()=>loadStock(true);
 $('#seeTop').onclick=()=>$('#matches').scrollIntoView({block:'start'});
+function showCollected(){
+  if(page!=='vip')return;
+  if(stock.grade==='double'?!doubleInput().valid:!stockHeads().length)return;
+  // The local list uses the existing filters, even during a cooldown.
+  if(stock.run)stopVip();
+  stock.message='collected';
+  stock.warning=false;
+  drawStock();
+  $('#matches').focus({preventScroll:true});
+  $('#vipStatus').scrollIntoView({block:'start'});
+}
+$('#savedPairs').onclick=$('#savedVip').onclick=showCollected;
 $('#pairLeft').onchange=$('#pairRight').onchange=$('#pairMid').oninput=updateStockFilter;
 $('#resetDouble').onclick=()=>setDouble();
 for(const btn of $$('[data-triples]'))btn.onclick=()=>setDouble(btn.dataset.triples);
-function renderStockStatus(){
+function renderStockStatus(rowCount){
   if(page!=='vip')return;
   const run=stock.run,el=$('#vipStatus');
   let txt=stock.message,warning=stock.warning;
   if(run){
     txt=(document.hidden?t('background'):run.waiting?waitLabel(run.waiting):t('vipChecking'))+' · '+comma(run.checked)+(run.total?' / '+comma(run.total):'')+' · '+t('vipHit')+' '+run.found+(run.reused?' · '+t('reused')+' '+run.reused:'');
+  }else if(txt==='collected'){
+    const count=rowCount??vipRows().length;
+    txt=count?t('localMatches')+' · '+comma(count):stock.loading?t('vipQueued'):stock.offline?t('vipOffline'):t('noLocalMatches');
   }else if(!txt&&stock.resume?.checked){txt=t('savedStep')+' '+comma(stock.resume.checked)+(stock.resume.total?' / '+comma(stock.resume.total):'')}
   else if(!txt&&stock.offline){txt=t('vipOffline');warning=true}
   el.hidden=!txt;el.textContent=txt;
@@ -2952,6 +3002,10 @@ function drawStock(){
   $('#vipTitle').textContent=t(grade)+(isBn()?' নম্বর':' numbers');
   drawCollector();
   if(pair)renderDouble(run,rows[0]);
+  const localButton=$(pair?'#savedPairs':'#savedVip');
+  localButton.disabled=pair?!doubleInput().valid:!heads.length;
+  localButton.title=t('filterTip');
+  $(pair?'#matchedPairs':'#matchedVip').textContent=String(rows.length);
   accessible($('#vipCategories'),t('vipChoose'));
   const eligible=pair?all:all.filter(r=>heads.some(h=>r.n.startsWith(h)));
   for(const a of $$('#vipCategories a')){
@@ -2976,7 +3030,7 @@ function drawStock(){
   const btn=$('#vipMore');
   btn.disabled=!heads.length&&!run;
   btn.classList.toggle('running',!!run);
-  btn.innerHTML=run?icon('stop')+t('stop'):stock.resume?icon('play')+t('continue'):icon('search')+t(value?'search':'vipMore');
+  btn.innerHTML=run?icon('stop')+t('stop'):stock.resume?icon('play')+t('continue'):icon('search')+t('pairAction');
   $('#matches').hidden=false;$('#hideResults').hidden=true;
   for(const sel of ['#filters','#coverage','#goalProgress','#breakdown','.state-row'])$(sel).hidden=true;
   $('#resultTitle').innerHTML=t(pair?'doubleList':grade)+' <span class="count">'+rows.length+'</span>';
@@ -2988,7 +3042,7 @@ function drawStock(){
     run?empty(run.waiting?'clock':'radio',run.waiting?'waitingOperator':'vipChecking'):loading?empty('clock','vipQueued'):
     pair?empty('layers',doubleInput().count===10000?'doubleNone':'doubleFiltered','doubleHelp'):
     empty(grade==='premium'?'gem':grade==='gold'?'gold':'crown','vipEmpty','vipEmptyText');
-  renderStockStatus();
+  renderStockStatus(rows.length);
 }
 function stopVip(){
   const r=stock.run;
@@ -3137,7 +3191,7 @@ function renderPage(){
   renderResults();
 }
 function navigate(){
-  const hash=location.hash||(/^\/Sim(?:\/(?:index\.html)?)?$/.test(location.pathname)?'#/auto':'#/');
+  const hash=location.hash||(/\/Sim(?:\/(?:index\.html)?)?$/.test(location.pathname)?'#/auto':'#/');
   const grade=hash==='#/auto'?'double':hash.slice(2);
   const inStock=hash.startsWith('#/')&&(grades.includes(grade)||grade==='double');
   stopVip();
